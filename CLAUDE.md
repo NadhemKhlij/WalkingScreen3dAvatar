@@ -12,7 +12,7 @@ taskbar. Built in stages from the guide "Build your own Kimbo, Windows PC versio
 - Show progress with screenshots; build in stages; keep CPU low (adaptive scheduler, repaint only on change,
   CSS-only animation where possible).
 - Real people (party icons) get factual name cards and real slogans only, no invented quotes.
-- User updates on his PC with `git pull` then `npm start` (npm 11 skips install scripts; `tools/ensure-electron.js` fixes Electron).
+- The user updates on their PC with `git pull` then `npm start` (npm 11 skips install scripts; `tools/ensure-electron.js` fixes Electron).
 
 ## Code map
 | File | Role |
