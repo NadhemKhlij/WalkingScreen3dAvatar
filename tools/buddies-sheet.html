@@ -12,7 +12,8 @@ friend:{look:{beardStyle:'none',earringOn:false,hairStyle:'long',hair:'#3a2418',
 delivery:{look:{beardStyle:'stubble',earringOn:false,skin:'#a87050',skinShade:'#8a5638',skinLight:'#c08a68',beard:'#2a1c14',beardHi:'#3a2a20',stache:'#1c120c'},o:'delivery'}};
 for (const k in B) for (const p of [{name:'walk',frame:0},{name:'walk',frame:1},{name:'stand',talk:true},{name:'stand',blink:true}]){const c=cv(48,54,2);Art.drawPerson(c.getContext('2d'),B[k].look,B[k].o,p);P.appendChild(c)}
 const A=document.getElementById('a');
-for (const k of ['cat','dog','pigeon','robot']) for (const p of [{frame:0},{frame:1},{talk:true},{blink:true}]){const c=cv(32,32,3);Art.drawCreature(c.getContext('2d'),k,p);A.appendChild(c)}
+{const c=cv(40,32,3);Art.drawCreature(c.getContext('2d'),'zitouna',{pose:'sit'});A.appendChild(c)}
+for (const k of ['dog','pigeon','robot']) for (const p of [{frame:0},{frame:1},{talk:true},{blink:true}]){const c=cv(32,32,3);Art.drawCreature(c.getContext('2d'),k,p);A.appendChild(c)}
 const L=document.getElementById('l');
 for (const o of [{lying:true,pillow:true,blanket:true},{lying:true,pushup:0},{lying:true,pushup:1}]){const c=cv(54,48,3);Art.renderPerson(c.getContext('2d'),null,o.pushup!==undefined?'gym':'pajamas',{name:'stand',blink:!!o.pillow},o);L.appendChild(c)}
 {const c=cv(48,54,3);Art.drawPerson(c.getContext('2d'),null,'tracksuit',{name:'stand',smile:true});L.appendChild(c)}

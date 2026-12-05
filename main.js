@@ -129,7 +129,7 @@ function buildTray() {
     { label: 'Focus 25m (start / stop)', click: act('focus') },
     { label: 'Hold a sign...', click: () => openSign() },
     { label: 'Clear sign', click: act('clearSign') },
-    { label: 'Invite a buddy', submenu: ['surprise', 'cousin', 'friend', 'delivery', 'cat', 'dog', 'pigeon', 'robot'].map((id) => ({ label: id[0].toUpperCase() + id.slice(1), click: act('buddy', id) })) },
+    { label: 'Invite a buddy', submenu: ['surprise', 'zitouna', 'cousin', 'friend', 'delivery', 'dog', 'pigeon', 'robot'].map((id) => ({ label: id[0].toUpperCase() + id.slice(1), click: act('buddy', id) })) },
     { label: 'Weather in Paris', click: act('weather') },
     { type: 'separator' },
     { label: `Show ${NAME}`, type: 'checkbox', checked: !!settings.showChar, click: (item) => setSetting('showChar', item.checked, true) },

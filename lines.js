@@ -19,7 +19,7 @@ window.LINES = {
   local: [
     'Wa sahbi', 'Labes? Hamdoulah.', 'Yezzi mel khedma, ija nechrbou kahwa', 'Ya3tik essa7a',
     'Barcha khedma lyoum', 'Behi behi', 'Mriguel', 'Sahbi enti mouch normal', 'Chbik?',
-    'Allah ghaleb', 'Yezzi 3ad!', '3la rou7ek', 'Saber, saber...', 'Yarham waldik',
+    'Allah ghaleb', 'Yezzi 3ad!', 'Win Zitouna?', 'Zitouna, ija!', 'I miss Zitouna', '3la rou7ek', 'Saber, saber...', 'Yarham waldik',
     'Allez, on lâche rien', "C'est carré", 'Pause café ?', "T'inquiète, je gère",
     'Ça passe crème', "J'ai la flemme", 'Wesh la famille', 'Bon bah... au boulot',
   ],

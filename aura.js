@@ -6,7 +6,7 @@
 
   const TITLES = ['NPC', 'Side quest', 'Rookie', 'Locked in', 'Main character', 'Aura farmer', 'Him', 'Lowkey legend', 'Final boss', 'Nadhem certified'];
   const MY_OUTFITS = ['fleece', 'tracksuit', 'suit', 'knitpolo', 'retro', 'hoodie', 'gym', 'pajamas', 'jebba', 'jersey', 'winter', 'raincoat', 'beach'];
-  const BUDDIES = ['cousin', 'friend', 'delivery', 'cat', 'dog', 'pigeon', 'robot'];
+  const BUDDIES = ['cousin', 'friend', 'delivery', 'zitouna', 'dog', 'pigeon', 'robot'];
 
   const DAILY = [
     { id: 'locked1', icon: '⏱️', name: 'Locked in 1 hour', desc: '60 active minutes today' },

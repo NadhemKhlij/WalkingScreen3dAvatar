@@ -36,13 +36,17 @@
       ],
       click: ['Five stars please', 'Wrong floor again...', "Où est l'ascenseur ?"],
     },
-    cat: {
-      name: 'Cat', kind: 'cat',
+    zitouna: {
+      name: 'Zitouna', kind: 'zitouna', size: { w: 40, h: 32 },
       scripts: [
-        [['b', 'Meow.'], ['n', "Who's a good kitty?"], ['b', 'Mrrrp.'], ['n', 'He likes me. Aura +10.']],
-        [['b', '...'], ['n', 'Bsiss bsiss bsiss'], ['b', 'Meow!'], ['n', 'Works every time.']],
+        [['b', 'Mrrrp.'], ['n', 'Zitouna! Ya 3ini!'], ['b', '...'], ['n', 'Why the grumpy face?'], ['b', 'Meow.']],
+        [['b', 'MEOW.'], ['n', 'Ok ok, food is coming.'], ['b', 'MEOW!!'], ['n', 'Sahbi, you ate an hour ago.']],
+        [['b', '...'], ['lie'], ['n', 'He just lies down. In the middle of my screen.'], ['b', 'Purrr...']],
+        [['b', 'Mrrp?'], ['n', 'Bsiss bsiss bsiss, Zitouna!'], ['b', '*slow blink*'], ['n', 'He loves me. Aura +1000.']],
+        [['n', 'Zitouna, ija lehna!'], ['b', '*ignores you*'], ['lie'], ['n', 'Typical.']],
       ],
-      click: ['Meow.', 'Purrr...', 'Mrrp?'],
+      click: ['Meow.', 'Mrrp?', '*grumpy stare*', 'Purrr...', '*slow blink*', 'MEOW.'],
+      weight: 3,
     },
     dog: {
       name: 'Dog', kind: 'dog',
@@ -74,7 +78,7 @@
   // ---------- one visitor at a time ----------
   let v = null; // { id, def, el, ctx, x, dir, state, frame, frameAt, blinkUntil, nextBlink, bubble, key }
   const SC = 2;
-  const sizeOf = (def) => (def.kind === 'person' ? { w: 48, h: 54 } : { w: 32, h: 32 });
+  const sizeOf = (def) => def.size || (def.kind === 'person' ? { w: 48, h: 54 } : { w: 32, h: 32 });
 
   function create(id) {
     const def = BUDDIES[id]; const sz = sizeOf(def);
@@ -105,9 +109,10 @@
     if (key !== v.key) {
       v.key = key; v.ctx.clearRect(0, 0, v.sz.w, v.sz.h);
       if (v.def.kind === 'person') Art.drawPerson(v.ctx, v.def.look, v.def.outfit, { name: v.state === 'walk' ? 'walk' : v.state === 'dance' ? 'dance' : 'stand', frame: v.frame, talk, blink, smile: v.state === 'dance' });
+      else if (v.def.kind === 'zitouna') Art.drawCreature(v.ctx, 'zitouna', { pose: v.state === 'walk' ? 'walk' : v.state === 'lie' ? 'lie' : 'sit', frame: v.frame, talk, blink });
       else Art.drawCreature(v.ctx, v.def.kind, { frame: v.state === 'stand' ? 0 : v.frame, talk, blink });
     }
-    const flip = v.def.kind !== 'person' && v.dir < 0 ? ' scaleX(-1)' : '';
+    const flip = v.def.kind !== 'person' && v.dir < 0 && v.state === 'walk' ? ' scaleX(-1)' : '';
     v.el.style.transform = `translate(${Math.round(v.x)}px, ${Math.round(S.geo.floorY - v.sz.h * SC)}px)${flip}`;
   });
 
@@ -115,7 +120,10 @@
 
   async function visit(id) {
     if (v || S.insideHouse || N.focusActive() || (N.game && N.game.on)) return false;
-    id = id && BUDDIES[id] ? id : Object.keys(BUDDIES)[Math.floor(Math.random() * Object.keys(BUDDIES).length)];
+    if (!(id && BUDDIES[id])) {
+      const pool = Object.keys(BUDDIES).flatMap((k) => Array(BUDDIES[k].weight || 1).fill(k));
+      id = pool[Math.floor(Math.random() * pool.length)];
+    }
     if (S.state === 'sleep') N.setState('idle', 500);
     v = create(id);
     const tok = ++S.seq;
@@ -137,6 +145,7 @@
       else if (kind === 'n') await N.say(arg, { hold: 1900 });
       else if (kind === 'dance') { v.state = 'dance'; S.locked = false; N.setState('dance', 4200); S.locked = true; await N.sleep(4200); v.state = 'stand'; N.setState('idle', 60000, true); }
       else if (kind === 'hearts') hearts();
+      else if (kind === 'lie') { v.state = 'lie'; await N.sleep(1500); }
       else if (kind === 'food') { const food = window.LINES.foods.find((q) => q.id === arg); if (food) await giveFood(food); }
       await N.sleep(250);
     }

@@ -634,6 +634,7 @@
   function drawCreature(c, kind, p) {
     p = p || {}; const f = p.frame | 0;
     c.imageSmoothingEnabled = false;
+    if (kind === 'zitouna') return drawZitouna(c, p);
     if (kind === 'cat') {
       const o = '#e8913a', d = '#b8661f', w = '#f6d9b0';
       R(c, 4, 12 - f, 2, 8, o); R(c, 3, 10 - f, 2, 3, o);                 // tail up
@@ -673,6 +674,78 @@
       R(c, 10, 17, 12, 8, m); R(c, 13, 19, 6, 3, '#1d2633'); D(c, [14, 20, 16, 20], '#5de07a'); D(c, [18, 20], '#ffd84a');
       R(c, 6, 18 + f, 3, 6, d); R(c, 23, 18 - f, 3, 6, d);                 // arms swing
       R(c, 10, 25, 12, 5, '#4b5563'); for (let x = 11 + f; x < 22; x += 3) D(c, [x, 26, x, 28], '#2b313c'); // treads
+    }
+  }
+
+
+  // ---------- Zitouna: grey fluffy cat, 40x32, side view faces right ----------
+  function drawZitouna(c, p) {
+    p = p || {}; const f = p.frame | 0;
+    const G = '#5d606b', GD = '#464851', GL = '#6d707b', B = '#aca799', BL = '#c4bfb1', Y = '#e8c020', K = '#1e1e22', PINK = '#a8848a';
+    c.imageSmoothingEnabled = false;
+    const fluff = (x, y, h, col, step = 2) => { for (let yy = y; yy < y + h; yy += step) D(c, [x, yy], col); };
+    const eyes = (lx, rx, y, grumpy) => {
+      if (p.blink) { R(c, lx, y + 1, 3, 1, K); R(c, rx, y + 1, 3, 1, K); return; }
+      R(c, lx, y, 3, 2, Y); R(c, rx, y, 3, 2, Y); D(c, [lx + 1, y, lx + 1, y + 1, rx + 1, y, rx + 1, y + 1], K);
+      if (grumpy) { R(c, lx - 1, y - 1, 4, 1, GD); R(c, rx, y - 1, 4, 1, GD); }        // heavy grumpy lids
+    };
+    // pointed ear with a pink inside and a little tuft on the tip
+    const ear = (x, y, flip) => {
+      for (let i = 0; i < 4; i++) { const w = i + 1; R(c, flip ? x + 3 - i : x, y + i, w, 1, G); }
+      D(c, [flip ? x + 2 : x + 1, y + 2, flip ? x + 1 : x + 2, y + 3], PINK);
+      D(c, [flip ? x + 3 : x, y - 1], BL);
+    };
+    const pose = p.pose || 'sit';
+    if (pose === 'walk') {
+      // fluffy tail straight up
+      R(c, 2, 5, 5, 16, GD); fluff(1, 6, 14, GD); fluff(7, 7, 12, GD); D(c, [3, 4, 5, 4], GD);
+      // body
+      R(c, 6, 13, 22, 10, G); for (let x = 8; x < 27; x += 3) D(c, [x, 12], G);
+      R(c, 8, 14, 18, 1, GD); for (let x = 10; x < 24; x += 4) R(c, x, 16, 1, 4, GD);  // tabby stripes
+      R(c, 8, 22, 20, 2, B); fluff(9, 24, 1, B);                                         // light belly
+      // legs (two frames)
+      const lg = f ? [[8, 0, 0], [12, 1, 1], [20, 1, 1], [25, 0, 0]] : [[10, 1, 1], [13, 0, 0], [22, 0, 0], [24, 1, 1]];
+      lg.forEach(([x, back, up]) => { R(c, x, 24, 3, 6 - up, back ? GD : G); R(c, x, 29 - up, 3, 1, B); });
+      // chest + head
+      R(c, 24, 14, 7, 9, B); fluff(23, 15, 7, BL);
+      R(c, 26, 6, 12, 11, G); D(c, [25, 8, 25, 10, 25, 12, 38, 9, 38, 11, 38, 13, 27, 17, 30, 17, 33, 17, 36, 17], G);
+      ear(27, 2, false); ear(33, 2, true);                                                 // tufted ears
+      D(c, [30, 7, 31, 7, 32, 7, 31, 8], GD);                                            // forehead stripes
+      eyes(28, 33, 10, true);
+      D(c, [36, 13], K); D(c, [35, 14, 37, 14], K);
+      if (p.talk) R(c, 35, 15, 2, 1, '#9b2f3a');
+      R(c, 38, 13, 2, 1, BL); R(c, 38, 15, 2, 1, BL);                                   // whiskers
+      R(c, 33, 14, 4, 3, B);                                                             // muzzle fluff
+    } else if (pose === 'lie') {
+      // loaf with crossed paws, facing us; tail curled on the right
+      R(c, 28, 17, 9, 11, GD); fluff(37, 18, 9, GD); D(c, [30, 16, 33, 16], GD);
+      R(c, 3, 18, 30, 11, G); fluff(2, 19, 9, G); for (let x = 5; x < 32; x += 4) D(c, [x, 17], G);
+      for (let x = 20; x < 30; x += 3) R(c, x, 21, 1, 5, GD);
+      R(c, 7, 29, 8, 2, B); R(c, 11, 28, 8, 2, BL); D(c, [12, 30, 14, 30, 16, 29], G);   // crossed paws
+      R(c, 7, 16, 13, 7, B); for (let x = 8; x < 20; x += 2) R(c, x, 17, 1, 5, BL);     // chest bib
+      R(c, 5, 5, 18, 12, G);
+      ear(5, 1, false); ear(19, 1, true);
+      R(c, 1, 11, 5, 5, B); R(c, 22, 11, 5, 5, B); fluff(0, 12, 3, BL); fluff(27, 12, 3, BL); // cheek fluff
+      D(c, [12, 6, 14, 6, 16, 6, 13, 7, 15, 7], GD);
+      eyes(8, 16, 9, true);
+      D(c, [13, 12, 14, 12], K); D(c, [12, 13, 15, 13], K);
+      if (p.talk) R(c, 13, 14, 2, 1, '#9b2f3a');
+    } else {
+      // sitting, front view, grumpy
+      R(c, 3, 22, 6, 8, GD); fluff(2, 23, 6, GD); R(c, 4, 29, 6, 1, GD);               // tail around the side
+      R(c, 9, 17, 22, 14, G); fluff(8, 18, 12, G); fluff(31, 18, 12, G);
+      for (let y = 20; y < 29; y += 3) { R(c, 9, y, 3, 1, GD); R(c, 28, y, 3, 1, GD); }
+      R(c, 12, 27, 2, 4, GD); R(c, 26, 27, 2, 4, GD);                                    // haunch lines
+      R(c, 13, 17, 14, 8, B); for (let x = 14; x < 27; x += 2) R(c, x, 18, 1, 6, BL);   // striped chest bib
+      R(c, 13, 29, 5, 2, B); R(c, 22, 29, 5, 2, B); D(c, [15, 30, 24, 30], G);           // paws
+      R(c, 9, 6, 22, 11, G); D(c, [8, 8, 31, 8], G);
+      ear(9, 2, false); ear(27, 2, true);
+      R(c, 4, 12, 6, 5, B); R(c, 30, 12, 6, 5, B); fluff(3, 13, 3, BL); fluff(36, 13, 3, BL); // big cheek fluff
+      D(c, [17, 7, 19, 7, 21, 7, 18, 8, 20, 8, 22, 7], GD);                               // forehead stripes
+      eyes(12, 24, 10, !p.talk);
+      R(c, 19, 13, 2, 1, K);                                                             // nose
+      if (p.talk) { R(c, 18, 14, 4, 1, K); R(c, 19, 15, 2, 2, '#9b2f3a'); D(c, [19, 16], '#e86a8a'); }
+      else D(c, [18, 15, 19, 14, 20, 14, 21, 15], K);                                    // grumpy ^ mouth
     }
   }
 
