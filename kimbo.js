@@ -176,7 +176,9 @@
 
   // ---------- geometry ----------
   function lying() { return S.state === 'sleep' || S.state === 'pushups'; }
-  function charTop() { return S.geo.floorY - CS * SCALE - S.y; }
+  // N.ground(x): how high the snow (or sand) is under x; scene modules replace it
+  N.ground = () => 0;
+  function charTop() { return S.geo.floorY - CS * SCALE - S.y - N.ground(S.x + CS); }
   function charRect() {
     const top = charTop();
     if (lying()) return { x: S.x + 4, y: top + 40, w: 104, h: 72 };
@@ -199,6 +201,34 @@
   function houseRect() { return { x: houseX(), y: S.geo.floorY - Art.HOUSE_H * HOUSE_SCALE, w: Art.HOUSE_W * HOUSE_SCALE, h: Art.HOUSE_H * HOUSE_SCALE }; }
   function doorX() { return houseX() + 30 * HOUSE_SCALE - CS; } // character x so he stands in the doorway
   const houseOn = () => S.settings.showHouse !== false;
+
+  // ---------- scene: snow / rain / beach, separate from the character ----------
+  // settings.scene: auto | snow | rain | beach | off. A scene only shows once its module registered in N.scenes.
+  N.scenes = {};
+  let sceneCur = null;
+  function decideScene() {
+    const want = S.settings.scene || 'auto';
+    if (want === 'off') return null;
+    if (want !== 'auto') return N.scenes[want] ? want : null;
+    const w = S.settings.weatherReactions !== false ? S.weather : null;
+    const m = new Date().getMonth();
+    if (w && w.snow && N.scenes.snow) return 'snow';
+    if (w && w.rain && N.scenes.rain) return 'rain';
+    if (w && w.temp >= 36 && (m === 6 || m === 7) && N.scenes.beach) return 'beach';
+    if ((m === 11 || m <= 1) && N.scenes.snow) return 'snow';   // December to February
+    return null;
+  }
+  function updateScene() {
+    const sc = decideScene();
+    if (sc === sceneCur) return;
+    const old = sceneCur; sceneCur = sc;
+    S.lastKey = ''; houseKey = '';
+    emit('scene', sc, old);
+    wake();
+  }
+  N.scene = () => sceneCur;
+  N.updateScene = updateScene;
+  setInterval(updateScene, 60000);
 
   // ---------- outfit ----------
   function currentOutfit() {
@@ -740,6 +770,7 @@
       const w = { temp: c.temperature_2m, rain: (c.rain || 0) + (c.showers || 0) > 0.05 || [51, 53, 55, 61, 63, 65, 80, 81, 82, 95, 96, 99].includes(c.weather_code), snow: (c.snowfall || 0) > 0, code: c.weather_code, at: Date.now() };
       S.weather = w; N.weather = w;
       emit('weather', w, wasRain);
+      updateScene();
       if (S.settings.weatherReactions === false) return;
       if (announce || Math.random() < 0.4) {
         const k = w.rain ? 'rain' : w.temp >= 30 ? 'hot' : w.temp <= 8 ? 'cold' : 'nice';
@@ -771,6 +802,7 @@
     S.lastKey = ''; houseKey = '';
     wake();
     emit('settings', S.settings);
+    updateScene();
   }
   N.setSetting = (k, v) => { S.settings[k] = v; K.send('set-setting', k, v); applySettings(S.settings); };
   K.on('geometry', (g) => { S.geo = g; S.x = Math.max(floorMin(), Math.min(floorMax(), S.x)); S.lastKey = ''; houseKey = ''; placeSmoke(); wake(); });

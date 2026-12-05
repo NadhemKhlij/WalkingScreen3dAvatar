@@ -86,7 +86,7 @@
     el.style.width = sz.w * SC + 'px'; el.style.height = sz.h * SC + 'px';
     document.body.appendChild(el);
     const b = { id, def, el, ctx: el.getContext('2d'), sz, x: 0, dir: -1, state: 'walk', frame: 0, frameAt: 0, blinkUntil: 0, nextBlink: 0, key: '' };
-    b.bubble = new N.Bubble(() => ({ cx: b.x + (sz.w * SC) / 2, top: S.geo.floorY - sz.h * SC + (def.kind === 'person' ? 14 : 4) }), id);
+    b.bubble = new N.Bubble(() => ({ cx: b.x + (sz.w * SC) / 2, top: S.geo.floorY - N.ground(b.x + sz.w) - sz.h * SC + (def.kind === 'person' ? 14 : 4) }), id);
     el.addEventListener('click', () => b.bubble.say(N.pick('bclick-' + id, def.click), { hold: 1800 }));
     return b;
   }
@@ -113,7 +113,7 @@
       else Art.drawCreature(v.ctx, v.def.kind, { frame: v.state === 'stand' ? 0 : v.frame, talk, blink });
     }
     const flip = v.def.kind !== 'person' && v.dir < 0 && v.state === 'walk' ? ' scaleX(-1)' : '';
-    v.el.style.transform = `translate(${Math.round(v.x)}px, ${Math.round(S.geo.floorY - v.sz.h * SC)}px)${flip}`;
+    v.el.style.transform = `translate(${Math.round(v.x)}px, ${Math.round(S.geo.floorY - N.ground(v.x + v.sz.w) - v.sz.h * SC)}px)${flip}`;
   });
 
   const walk = (x) => new Promise((res) => { v.target = x; v.state = 'walk'; v.arrive = res; N.want('buddy', 33); });

@@ -18,6 +18,7 @@ const DEFAULTS = {
   outfit: 'auto', scene: 'auto', noticeApps: true, breaks: true, buddies: true,
   followCursor: true, battery: true, aura: true, startAtLogin: false, weatherReactions: true,
   showHouse: true, houseRoof: 'terracotta', houseWall: 'cream', housePlant: true, houseLights: true, houseFlag: true,
+  snowIntensity: 'medium', snowWindows: true, snowBalls: true, snowPlow: true,
 };
 const settingsFile = path.join(app.getPath('userData'), 'settings.json');
 let settings = { ...DEFAULTS };
@@ -131,6 +132,18 @@ function buildTray() {
     { label: 'Clear sign', click: act('clearSign') },
     { label: 'Invite a buddy', submenu: ['surprise', 'zitouna', 'cousin', 'friend', 'delivery', 'dog', 'pigeon', 'robot'].map((id) => ({ label: id[0].toUpperCase() + id.slice(1), click: act('buddy', id) })) },
     { label: 'Weather in Paris', click: act('weather') },
+    { label: 'Scene', submenu: [['auto', 'Auto (weather + season)'], ['snow', 'Snow'], ['off', 'Off']].map(([v, l]) => ({ label: l, type: 'radio', checked: (settings.scene || 'auto') === v, click: () => setSetting('scene', v, true) })) },
+    { label: 'Snow', submenu: [
+      ...[['light', 'Light'], ['medium', 'Medium'], ['blizzard', 'Blizzard']].map(([v, l]) => ({ label: l, type: 'radio', checked: settings.snowIntensity === v, click: () => setSetting('snowIntensity', v, true) })),
+      { type: 'separator' },
+      { label: 'Snow on my windows', type: 'checkbox', checked: !!settings.snowWindows, click: (item) => setSetting('snowWindows', item.checked, true) },
+      { label: 'Snowballs', type: 'checkbox', checked: !!settings.snowBalls, click: (item) => setSetting('snowBalls', item.checked, true) },
+      { label: 'Snowplow', type: 'checkbox', checked: !!settings.snowPlow, click: (item) => setSetting('snowPlow', item.checked, true) },
+      { type: 'separator' },
+      { label: 'Build a snowman', click: act('snowman') },
+      { label: 'Snowball fight', click: act('snowball') },
+      { label: 'Call the plow', click: act('plow') },
+    ] },
     { type: 'separator' },
     { label: `Show ${NAME}`, type: 'checkbox', checked: !!settings.showChar, click: (item) => setSetting('showChar', item.checked, true) },
     { label: 'Notice my apps', type: 'checkbox', checked: !!settings.noticeApps, click: (item) => { setSetting('noticeApps', item.checked, true); appWatcher(); } },
@@ -217,6 +230,80 @@ function appWatcher() {
   watcher.on('error', () => { watcher = null; });
 }
 
+// ---------- window tops for the snow: one hidden PowerShell, only while it snows (Windows only) ----------
+// Lists visible top-level windows in z-order (front first) as [handle, x, y, w, h] in physical pixels,
+// and prints the list only when it changes (checked twice a second).
+let winWatcher = null;
+const WINDOWS_PS = `
+$ErrorActionPreference = 'SilentlyContinue'
+Add-Type @"
+using System; using System.Text; using System.Runtime.InteropServices;
+public static class NW {
+  public delegate bool EP(IntPtr h, IntPtr l);
+  [DllImport("user32.dll")] public static extern bool EnumWindows(EP cb, IntPtr l);
+  [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
+  [DllImport("user32.dll")] public static extern int GetWindowTextLength(IntPtr h);
+  [DllImport("user32.dll")] public static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint p);
+  [DllImport("user32.dll")] public static extern int GetWindowLong(IntPtr h, int i);
+  [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+  [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int a, out RECT r, int s);
+  [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int a, out int v, int s);
+  [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
+  static StringBuilder sb; static bool first; static uint self;
+  static bool One(IntPtr h, IntPtr l) {
+    if (!IsWindowVisible(h) || IsIconic(h) || GetWindowTextLength(h) == 0) return true;
+    uint pid; GetWindowThreadProcessId(h, out pid); if (pid == self) return true;
+    int cloaked; if (DwmGetWindowAttribute(h, 14, out cloaked, 4) == 0 && cloaked != 0) return true;
+    if ((GetWindowLong(h, -20) & 0x80) != 0) return true;
+    var cn = new StringBuilder(64); GetClassName(h, cn, 64); string c = cn.ToString();
+    if (c == "Progman" || c == "WorkerW" || c == "Shell_TrayWnd" || c == "Shell_SecondaryTrayWnd") return true;
+    RECT r; if (DwmGetWindowAttribute(h, 9, out r, 16) != 0) return true;
+    if (r.R - r.L < 120 || r.B - r.T < 60) return true;
+    if (!first) sb.Append(','); first = false;
+    sb.Append('[').Append(h.ToInt64()).Append(',').Append(r.L).Append(',').Append(r.T).Append(',').Append(r.R - r.L).Append(',').Append(r.B - r.T).Append(']');
+    return true;
+  }
+  public static string List(uint me) { sb = new StringBuilder("["); first = true; self = me; EnumWindows(One, IntPtr.Zero); return sb.Append(']').ToString(); }
+}
+"@
+[void][NW]::SetProcessDPIAware()
+$parent = ${process.pid}
+$last = ''; $n = 0
+while ($true) {
+  if (($n++ % 20) -eq 0 -and -not (Get-Process -Id $parent -ErrorAction SilentlyContinue)) { exit }
+  $j = [NW]::List([uint32]$parent)
+  if ($j -ne $last) { [Console]::Out.WriteLine($j); [Console]::Out.Flush(); $last = $j }
+  Start-Sleep -Milliseconds 500
+}`;
+function watchWindows(on) {
+  if (!on || process.platform !== 'win32') { if (winWatcher) { winWatcher.kill(); winWatcher = null; } return; }
+  if (winWatcher) return;
+  const encoded = Buffer.from(WINDOWS_PS, 'utf16le').toString('base64');
+  winWatcher = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-EncodedCommand', encoded], { windowsHide: true });
+  let buf = '';
+  winWatcher.stdout.on('data', (d) => {
+    buf += d.toString();
+    let i;
+    while ((i = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+      if (!line || !win) continue;
+      let list; try { list = JSON.parse(line); } catch { continue; }
+      const b = win.getBounds();
+      const out = [];
+      for (const [h, x, y, w, ht] of list) {
+        const r = screen.screenToDipRect(null, { x, y, width: w, height: ht });
+        out.push([String(h), r.x - b.x, r.y - b.y, r.width, r.height]);
+      }
+      win.webContents.send('windows', out);
+    }
+  });
+  winWatcher.on('exit', () => { winWatcher = null; });
+  winWatcher.on('error', () => { winWatcher = null; });
+}
+ipcMain.on('watch-windows', (_e, on) => watchWindows(!!on));
+
 // ---------- IPC ----------
 ipcMain.on('set-clickable', (_e, on) => {
   on = !!on;
@@ -264,4 +351,4 @@ if (process.env.KIMBO_SMOKE) {
 
 app.on('second-instance', () => win && win.webContents.send('tray-click'));
 app.on('window-all-closed', () => app.quit());
-app.on('will-quit', () => { if (watcher) watcher.kill(); });
+app.on('will-quit', () => { if (watcher) watcher.kill(); if (winWatcher) winWatcher.kill(); });

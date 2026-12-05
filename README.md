@@ -43,6 +43,8 @@ click **More info**, then **Run anyway**.
 | `aura.js` | Daily aura, levels, streak, badges and pop-ups |
 | `fun.js` | Feeding tray and the "Catch the coffee" game |
 | `buddies.js` | Visitors and their dialogue. Rename them after your friends here |
+| `snow.js` | Snow scene: falling snow, piles on the taskbar and window tops, snowballs, snowmen + dress-up, snowplow, snowball fight |
+| `snow-art.js` | Snow pixel art: flakes, snowballs, snowman outfits, plow |
 | `sign.html` | Small window to type a to-do for his sign |
 | `browser-stub.js` | Lets `index.html` run in a normal browser for previews |
 | `tools/sheet.html` | Sprite sheet of every outfit × pose |
@@ -59,4 +61,8 @@ click **More info**, then **Run anyway**.
 - [ ] Feeding works by clicking a snack and by dragging it onto him.
 - [ ] Clicking the house while he naps inside makes him come out.
 - [ ] Notice my apps: switching to Chrome, Spotify, VS Code etc. makes him comment now and then.
+- [ ] Snow (tray > Scene > Snow, automatic December to February): snow piles up on the taskbar and on the tops of open windows.
+- [ ] Moving or closing a window drops its snow to the floor; parts of a window top hidden behind another window get no snow.
+- [ ] Swiping the mouse through a pile kicks snow up; snowballs can be dragged and thrown, and 3 stacked make a snowman.
+- [ ] Clicking a snowman opens "Looking sharp." (hats, faces, arms, scarves). Tray > Snow > Call the plow: he jumps out of the way.
 - [ ] An achievement pop-up appears (e.g. finish a focus session, or "Coffee catcher").

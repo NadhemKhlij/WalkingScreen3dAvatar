@@ -239,14 +239,16 @@
   function autoOutfit(date, ctx) {
     ctx = ctx || {};
     const h = date.getHours(), d = date.getDay();
-    if (ctx.scene === 'beach') return 'beach';
-    if (ctx.raining || ctx.scene === 'rain') return 'raincoat';
-    if (ctx.cold || ctx.scene === 'snow') return 'winter';
+    // his own rules win: pyjamas at night, suit at work. Weather picks the coat the rest of the time.
     if (h >= 23 || h < 6) return 'pajamas';
+    const workday = d >= 1 && d <= 5;
+    if (workday && h >= 9 && h < 18 && !(d === 5 && h >= 12 && h < 14)) return 'suit';
+    if (ctx.scene === 'beach') return 'beach';
+    if (ctx.scene === 'snow') return 'winter';
+    if (ctx.raining || ctx.scene === 'rain') return 'raincoat';
+    if (ctx.cold) return 'winter';
     if (ctx.match) return 'jersey';
     if (d === 5 && h >= 12 && h < 14) return 'jebba'; // Friday lunch
-    const workday = d >= 1 && d <= 5;
-    if (workday && h >= 9 && h < 18) return 'suit';
     // off-work: rotate through his everyday fits, one per day
     const casual = ['tracksuit', 'retro', 'knitpolo', 'tracksuit', 'fleece'];
     const dayN = Math.floor(date.getTime() / 86400000);

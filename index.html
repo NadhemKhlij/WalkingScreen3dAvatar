@@ -87,6 +87,33 @@
   .popup .pi { font-size: 26px; }
   .popup .pt { font: bold 15px Consolas, Menlo, monospace; color: #ffd84a; }
   .popup .ps { font: bold 12px Consolas, Menlo, monospace; color: #c9d3e0; }
+  /* ---------- snow scene ---------- */
+  #snowfall { position: absolute; inset: 0; z-index: 5; pointer-events: none; overflow: hidden; }
+  #snowfall .sway { position: absolute; inset: 0; animation: snowsway 4s ease-in-out infinite alternate; will-change: transform; }
+  #snowfall .flakes { position: absolute; left: -60px; right: -60px; bottom: 0; image-rendering: pixelated; animation: snowfall 10s linear infinite; will-change: transform; }
+  @keyframes snowfall { from { transform: translate3d(0, 0, 0) } to { transform: translate3d(0, var(--t), 0) } }
+  @keyframes snowsway { from { transform: translate3d(calc(var(--sw) * -1), 0, 0) } to { transform: translate3d(var(--sw), 0, 0) } }
+  #snowpile, #snowfx { position: absolute; left: 0; top: 0; pointer-events: none; image-rendering: pixelated; }
+  #snowpile { z-index: 2; } #snowfx { z-index: 6; }
+  .snowball, .snowman, .plow { position: absolute; left: 0; top: 0; image-rendering: pixelated; will-change: transform; }
+  .snowball { z-index: 4; cursor: grab; } .snowman { z-index: 2; cursor: pointer; } .plow { z-index: 4; pointer-events: none; }
+  .sb-fly { position: absolute; left: 0; top: 0; z-index: 7; width: 10px; height: 10px; background: #fff; border: 2px solid #7f97b5; pointer-events: none; }
+  #dress {
+    position: absolute; left: 0; top: 0; z-index: 15; display: none; width: 318px; padding: 8px;
+    background: #fff7e6; color: #1b1b1b; border: 3px solid #111; box-shadow: 4px 4px 0 #111; font: bold 13px Consolas, Menlo, monospace;
+  }
+  #dress.show { display: block; }
+  #dress .dh { display: flex; justify-content: space-between; align-items: center; font-size: 15px; margin-bottom: 6px; }
+  #dress button { font: bold 12px Consolas, Menlo, monospace; cursor: pointer; background: #f2f0ea; color: #111; border: 2px solid #111; padding: 3px 8px; }
+  #dress button.on { background: #ffd84a; }
+  #dress .x { padding: 0 6px; }
+  #dress .tabs { display: flex; gap: 4px; margin-bottom: 6px; }
+  #dress .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; max-height: 260px; overflow-y: auto; }
+  #dress .tile { display: flex; flex-direction: column; align-items: center; padding: 2px; background: #9fb8d6; }
+  #dress .tile.on { background: #ffd84a; }
+  #dress .tile canvas { width: 40px; height: 60px; image-rendering: pixelated; }
+  #dress .tile span { font-size: 9px; line-height: 1.1; text-align: center; }
+  #dress .row { display: flex; gap: 6px; margin-top: 6px; } #dress .row button { flex: 1; }
 </style>
 </head>
 <body>
@@ -105,5 +132,7 @@
   <script src="aura.js"></script>
   <script src="fun.js"></script>
   <script src="buddies.js"></script>
+  <script src="snow-art.js"></script>
+  <script src="snow.js"></script>
 </body>
 </html>
