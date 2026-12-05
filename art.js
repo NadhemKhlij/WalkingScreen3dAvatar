@@ -200,21 +200,15 @@
       },
     },
     winter: {
-      label: 'Winter coat', top: '#3a3f4c', topShade: '#2a2e38', sleeve: '#3a3f4c', sleeveShade: '#2a2e38',
-      pants: '#2c3445', pantsShade: '#20263a', shoes: '#4a3328', shoesShade: '#33231b', longCoat: true,
+      label: 'Navy peacoat', top: '#1f2a44', topShade: '#172034', sleeve: '#1f2a44', sleeveShade: '#172034',
+      pants: '#2c3445', pantsShade: '#20263a', shoes: '#141416', shoesShade: '#2c2c30', longCoat: true,
       detail(c, g) {
         const y = g.ty;
-        R(c, 18, y - 1, 13, 3, '#c0392b'); R(c, 18, y + 1, 13, 1, '#962d22'); // scarf
-        R(c, 27, y + 2, 3, 6, '#c0392b'); D(c, [27, y + 8, 29, y + 8], '#962d22');
-        D(c, [22, y + 4, 22, y + 7, 22, y + 10, 22, y + 13], '#1a1c22'); // buttons
-        R(c, 24, y + 3, 1, 13, '#2a2e38');
+        R(c, 18, y - 1, 13, 3, '#8a8f99'); R(c, 18, y + 1, 13, 1, '#6d727c'); R(c, 27, y + 2, 3, 6, '#8a8f99');           // grey scarf
+        D(c, [19, y + 3, 20, y + 4, 21, y + 5, 30, y + 3, 29, y + 4], '#2c3a5c');                                       // wide collar
+        for (const yy of [y + 6, y + 9, y + 12]) D(c, [21, yy, 27, yy], '#c9b27a');                                    // double-breasted buttons
       },
-      hat(c, g) {
-        const y = g.hy;
-        R(c, 15, y + 8, 19, 6, '#d39a2c'); R(c, 15, y + 12, 19, 2, '#b07e1f');
-        R(c, 17, y + 6, 15, 2, '#d39a2c'); R(c, 22, y + 4, 5, 2, '#f2e3c2');
-        for (let x = 16; x < 33; x += 2) R(c, x, y + 8, 1, 4, '#bd8724');
-      },
+      hat(c, g) { const y = g.hy; R(c, 16, y + 8, 17, 6, '#1f2025'); R(c, 16, y + 12, 17, 2, '#2c2e35'); R(c, 18, y + 7, 13, 1, '#1f2025'); for (let x = 17; x < 33; x += 2) R(c, x, y + 9, 1, 3, '#2a2b31'); },
     },
     raincoat: {
       label: 'Raincoat', top: '#f2c230', topShade: '#d1a31c', sleeve: '#f2c230', sleeveShade: '#d1a31c',
