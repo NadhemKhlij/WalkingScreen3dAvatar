@@ -15,13 +15,13 @@
 <script src="../art.js"></script>
 <script>
 const poses = [
-  {name:'stand'},{name:'walk',frame:0},{name:'walk',frame:1},{name:'stand',blink:true},{name:'stand',talk:true},
+  {name:'stand'},{name:'stand',glasses:true},{name:'walk',frame:0},{name:'walk',frame:1},{name:'stand',blink:true},{name:'stand',talk:true},
   {name:'stand',smile:true},{name:'wave',frame:0},{name:'wave',frame:1},{name:'armsUp'},{name:'coffee'},
   {name:'phone'},{name:'laptop'},{name:'umbrella'},{name:'stand',sweat:true},
 ];
 function cv(scale, w=Art.W, h=Art.H){ const c=document.createElement('canvas'); c.width=w; c.height=h; c.style.width=w*scale+'px'; c.style.height=h*scale+'px'; return c; }
 const big = document.getElementById('big');
-for (const [o,p] of [['fleece',{name:'stand'}],['tracksuit',{name:'stand',talk:true}],['suit',{name:'stand',smile:true}]]) {
+for (const [o,p] of [['fleece',{name:'stand'}],['fleece',{name:'stand',glasses:true}],['tracksuit',{name:'stand',talk:true}],['suit',{name:'stand',smile:true,glasses:true}]]) {
   const c=cv(7); Art.drawPerson(c.getContext('2d'),null,o,p); big.appendChild(c);
 }
 const grid=document.getElementById('grid');

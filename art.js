@@ -7,15 +7,15 @@
 
   // ---------- Nadhem's look (from the selfies) ----------
   const LOOK = {
-    skin: '#c98e6c', skinShade: '#a8714f', skinLight: '#dca584', skinDark: '#8c5a3e',
+    skin: '#dca684', skinShade: '#bf8865', skinLight: '#ebbd9d', skinDark: '#9c6a4c',
     hair: '#1f1714', hairHi: '#3b2c25', hairDeep: '#140e0c',
-    beard: '#2a1d17', beardHi: '#3d2b22', beardGrey: '#8d857c',
+    beard: '#4a3428', beardHi: '#5e4535', beardGrey: '#9a9088',
     brow: '#1c130f',
     eyeWhite: '#efe6dc', iris: '#5a4a2e',
     glasses: '#141826', glassesHi: '#36405e', lens: '#d7b292',
     lip: '#b4635a', mouth: '#4a1f1c',
     chain: '#d9dce2', chainShade: '#9aa0aa',
-    glassesOn: true,
+    glassesOn: false, // glasses only sometimes: the brain flips pose.glasses now and then
   };
 
   function R(c, x, y, w, h, col) { if (!col || w <= 0 || h <= 0) return; c.fillStyle = col; c.fillRect(x, y, w, h); }
@@ -355,18 +355,15 @@
     // thick eyebrows
     R(c, 18, y + 19, 5, 1, L.brow); R(c, 19, y + 20, 3, 1, L.brow); D(c, [18, y + 20], L.brow);
     R(c, 26, y + 19, 5, 1, L.brow); R(c, 27, y + 20, 3, 1, L.brow); D(c, [30, y + 20], L.brow);
-    // ---- beard: full, no gaps, connects to the sideburns ----
+    // ---- beard: short, trimmed, joins the sideburns ----
     const B = L.beard;
-    R(c, 16, y + 18, 2, 9, B); R(c, 31, y + 18, 2, 9, B);           // sideburns
-    R(c, 17, y + 25, 2, 2, B); R(c, 30, y + 25, 2, 2, B);           // cheeks (beard line low on the cheek)
-    D(c, [19, y + 26, 29, y + 26], B);
-    D(c, [20, y + 25, 28, y + 25], L.skinShade);
-    R(c, 16, y + 27, 17, 3, B);                                     // jaw
-    R(c, 17, y + 30, 15, 1, B); R(c, 18, y + 31, 13, 1, B); R(c, 20, y + 32, 9, 1, B); R(c, 22, y + 33, 5, 1, B);
-    c.clearRect(16, y + 29, 1, 1); c.clearRect(32, y + 29, 1, 1);
+    R(c, 16, y + 19, 2, 8, B); R(c, 31, y + 19, 2, 8, B);           // sideburns
+    D(c, [18, y + 26, 30, y + 26], B);                              // low cheek line
+    R(c, 17, y + 27, 15, 2, B);                                     // jaw
+    R(c, 18, y + 29, 13, 1, B); R(c, 20, y + 30, 9, 1, B); R(c, 22, y + 31, 5, 1, B);
     R(c, 21, y + 27, 7, 1, B);                                      // moustache
-    D(c, [18, y + 28, 22, y + 30, 27, y + 29, 30, y + 28, 19, y + 31, 26, y + 32], L.beardHi);
-    D(c, [24, y + 31, 23, y + 32, 25, y + 33, 24, y + 33], L.beardGrey); // grey at the chin
+    D(c, [18, y + 28, 22, y + 29, 27, y + 29, 30, y + 27, 20, y + 30], L.beardHi);
+    D(c, [24, y + 31, 23, y + 30], L.beardGrey);                    // a touch of grey at the chin
     // mouth
     if (pose.talk) {
       R(c, 22, y + 28, 5, 2, L.mouth); R(c, 22, y + 30, 5, 1, L.lip);
@@ -378,16 +375,15 @@
     // ---- hair: curly volume on top, shorter sides, slight temple recession ----
     const Hc = L.hair;
     if (!o.hood) {
+      // neat, short curly top: smooth dome, tidy sides
+      R(c, 17, y + 9, 15, 5, Hc);
       R(c, 16, y + 10, 17, 4, Hc);
-      R(c, 15, y + 11, 19, 3, Hc);
-      R(c, 18, y + 8, 13, 2, Hc);
-      D(c, [17, y + 9, 31, y + 9, 20, y + 7, 21, y + 7, 24, y + 7, 25, y + 6, 26, y + 7, 28, y + 7, 29, y + 8, 14, y + 12, 34, y + 12, 33, y + 10], Hc);
-      // hairline: centre comes lower, temples recede
-      R(c, 20, y + 14, 9, 1, Hc); D(c, [22, y + 15, 23, y + 15, 26, y + 15], Hc);
-      R(c, 15, y + 14, 2, 4, Hc); R(c, 32, y + 14, 2, 4, Hc);
-      // curls
-      D(c, [17, y + 10, 19, y + 9, 21, y + 10, 23, y + 8, 26, y + 9, 28, y + 10, 30, y + 9, 32, y + 11, 18, y + 12, 22, y + 12, 25, y + 11, 29, y + 12, 16, y + 13, 31, y + 13], L.hairHi);
-      D(c, [20, y + 11, 24, y + 10, 27, y + 12, 30, y + 11, 19, y + 13], L.hairDeep);
+      R(c, 19, y + 8, 11, 1, Hc);
+      R(c, 20, y + 14, 9, 1, Hc);                                   // hairline, slightly higher at the temples
+      R(c, 16, y + 14, 1, 5, Hc); R(c, 32, y + 14, 1, 5, Hc);       // short sides
+      D(c, [17, y + 14, 31, y + 14], Hc);
+      // soft wave texture, kept inside the shape
+      D(c, [19, y + 9, 22, y + 9, 25, y + 9, 28, y + 9, 18, y + 11, 21, y + 11, 24, y + 11, 27, y + 11, 30, y + 11, 20, y + 13, 23, y + 13, 26, y + 13, 29, y + 13], L.hairHi);
     } else {
       // hood up
       R(c, 14, y + 8, 21, 7, o.hood); R(c, 14, y + 14, 3, 14, o.hood); R(c, 32, y + 14, 3, 14, o.hood);
@@ -395,7 +391,7 @@
       c.clearRect(14, y + 8, 2, 1); c.clearRect(33, y + 8, 2, 1);
     }
     // ---- glasses: thick round dark frames ----
-    if (L.glassesOn) {
+    if (pose.glasses !== undefined ? pose.glasses : L.glassesOn) {
       const G = L.glasses;
       for (const gx of [18, 25]) {
         R(c, gx + 1, y + 21, 4, 1, G); R(c, gx + 1, y + 25, 4, 1, G);
