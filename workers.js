@@ -1,5 +1,5 @@
 // workers.js: the Workers' Party office in Tunis (Hizb el 3omel / Parti des Travailleurs), with icons out front.
-// Registered with offices.js, which swaps it with the Panther office every hour.
+// Registered with offices.js; stands next to the Panther office.
 (function () {
   'use strict';
   const N = window.Nadhem, { R, D, OUTFITS } = window.Art;

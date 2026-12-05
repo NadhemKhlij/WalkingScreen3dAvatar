@@ -18,12 +18,14 @@ const DEFAULTS = {
   outfit: 'auto', scene: 'auto', noticeApps: true, breaks: true, buddies: true,
   followCursor: true, battery: true, aura: true, startAtLogin: false, weatherReactions: true,
   showHouse: true, houseRoof: 'terracotta', houseWall: 'cream', housePlant: true, houseLights: true, houseFlag: true,
-  office: 'auto',
+  office: 'both',
   snowIntensity: 'medium', snowWindows: true, snowBalls: true, snowPlow: true,
 };
 const settingsFile = path.join(app.getPath('userData'), 'settings.json');
 let settings = { ...DEFAULTS };
 try { Object.assign(settings, JSON.parse(fs.readFileSync(settingsFile, 'utf8'))); } catch {}
+// once: older versions saved office 'auto' (one at a time); the new default shows both side by side
+if (!settings.officeBothOnce) { if (settings.office === 'auto') settings.office = 'both'; settings.officeBothOnce = true; }
 let saveTimer = null;
 function saveSettings() {
   clearTimeout(saveTimer);
@@ -149,7 +151,7 @@ function buildTray() {
     { type: 'separator' },
     { label: `Show ${NAME}`, type: 'checkbox', checked: !!settings.showChar, click: (item) => setSetting('showChar', item.checked, true) },
     { label: 'Notice my apps', type: 'checkbox', checked: !!settings.noticeApps, click: (item) => { setSetting('noticeApps', item.checked, true); appWatcher(); } },
-    { label: 'Party office', submenu: [['auto', 'Switch every hour'], ['bpp', 'Black Panther Party'], ['pt', "Workers' Party (Tunis)"], ['off', 'None']].map(([v, l]) => ({ label: l, type: 'radio', checked: (settings.office || 'auto') === v, click: () => setSetting('office', v, true) })) },
+    { label: 'Party office', submenu: [['both', 'Both, side by side'], ['auto', 'Switch every hour'], ['bpp', 'Black Panther Party'], ['pt', "Workers' Party (Tunis)"], ['off', 'None']].map(([v, l]) => ({ label: l, type: 'radio', checked: (settings.office || 'both') === v, click: () => setSetting('office', v, true) })) },
     { label: 'Sounds', type: 'checkbox', checked: !!settings.sounds, click: (item) => setSetting('sounds', item.checked, true) },
     { label: 'Start at login', type: 'checkbox', checked: !!settings.startAtLogin, click: (item) => setSetting('startAtLogin', item.checked, true) },
     { type: 'separator' },

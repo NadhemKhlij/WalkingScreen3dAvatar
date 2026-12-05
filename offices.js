@@ -1,6 +1,6 @@
 // offices.js: a party office at the right end of the floor, with its icons standing out front.
-// panthers.js and workers.js register one each; one is shown at a time (settings.office: auto | bpp | pt | off,
-// auto switches every hour). Click someone for who they are; now and then Nadhem walks over and raises a fist.
+// panthers.js and workers.js register one each; by default both stand side by side (settings.office:
+// both | auto (one, switching every hour) | bpp | pt | off). Click someone for who they are; now and then Nadhem walks over and raises a fist.
 (function () {
   'use strict';
   const N = window.Nadhem, S = N.S, { R } = window.Art;
@@ -33,14 +33,17 @@
   N.officeLooks = { SKIN, man, woman };
 
   // ---------- registry ----------
+  // settings.office: both (default, all side by side) | auto (one per hour) | bpp | pt | off
   const offices = {};
-  let active = null;
+  let shown = [];
+  const GAP = 30;
   function wanted() {
-    const s = S.settings.office || (S.settings.showHQ === false ? 'off' : 'auto');
-    if (s === 'off') return null;
-    if (s !== 'auto') return offices[s] ? s : null;
+    const s = S.settings.office || (S.settings.showHQ === false ? 'off' : 'both');
     const ids = Object.keys(offices);
-    return ids.length ? ids[Math.floor(Date.now() / 3600e3) % ids.length] : null;   // a different one each hour
+    if (s === 'off' || !ids.length) return [];
+    if (s === 'both') return ids;
+    if (s === 'auto') return [ids[Math.floor(Date.now() / 3600e3) % ids.length]];   // a different one each hour
+    return offices[s] ? [s] : [];
   }
 
   function register(cfg) {
@@ -69,8 +72,17 @@
     return o;
   }
 
-  function rect(o) { const x = (S.geo.workRight || S.geo.width) - o.W * SC - 14; return { x, y: S.geo.floorY - o.H * SC, w: o.W * SC, h: o.H * SC }; }
-  function personX(m) { const r = rect(m.o), n = m.o.crew.length, sp = m.o.spacing; return r.x + r.w / 2 - (n * sp) / 2 - 22 + m.i * sp; }
+  // each office gets a slot wide enough for the building and its crew; slots line up from the right edge
+  const crewSpan = (o) => (o.crew.length - 1) * o.spacing + 52;
+  function layout() {
+    let right = (S.geo.workRight || S.geo.width) - 14;
+    for (const id of shown.slice().reverse()) {
+      const o = offices[id], slot = Math.max(o.W * SC, crewSpan(o));
+      o.cx = right - slot / 2; o.left = right - slot; right -= slot + GAP;
+    }
+  }
+  function rect(o) { const w = o.W * SC; return { x: Math.round(o.cx - w / 2), y: S.geo.floorY - o.H * SC, w, h: o.H * SC }; }
+  function personX(m) { const o = m.o; return o.cx - crewSpan(o) / 2 - 22 + m.i * o.spacing; }
   function personRect(m) { return { x: m.x + 22, y: S.geo.floorY - N.ground(m.x + 48) - 100, w: 52, h: 96 }; }
   function sayAs(m, txt, hold) {
     if (!m.bubble) m.bubble = new N.Bubble(() => { const r = personRect(m); return { cx: r.x + r.w / 2, top: r.y + 12 }; }, 'p-' + m.p.id);
@@ -78,9 +90,12 @@
     return m.bubble.say(txt, { hold: hold || 2600 });
   }
   N.hitTargets.push(() => {
-    const o = active && offices[active]; if (!o) return null;
-    const c = S.cursor; let best = rect(o), bd = 1e9;
-    for (const m of o.crew) { const r = personRect(m); const d = Math.abs(c.x - (r.x + r.w / 2)); if (d < bd && N.inR(c, r, 30)) { bd = d; best = r; } }
+    const c = S.cursor; let best = null, bd = 1e9;
+    for (const id of shown) {
+      const o = offices[id], r0 = rect(o);
+      if (!best || N.inR(c, r0)) best = best && !N.inR(c, r0) ? best : r0;
+      for (const m of o.crew) { const r = personRect(m); const d = Math.abs(c.x - (r.x + r.w / 2)); if (d < bd && N.inR(c, r, 30)) { bd = d; best = r; } }
+    }
     return best;
   });
 
@@ -91,10 +106,20 @@
   }
   function render(now) {
     const want = wanted();
-    if (want !== active) { if (active && offices[active]) show(offices[active], false); active = want; if (active) { show(offices[active], true); offices[active].key = ''; } }
-    const o = active && offices[active]; if (!o) return;
+    if (want.join() !== shown.join()) {
+      for (const id of shown) if (!want.includes(id)) show(offices[id], false);
+      for (const id of want) if (!shown.includes(id)) { show(offices[id], true); offices[id].key = ''; }
+      shown = want;
+    }
+    if (!shown.length) return;
+    layout();
     const h = new Date().getHours();
     const st = { night: h >= 19 || h < 7, snow: N.scene && N.scene() === 'snow' };
+    let talking = false;
+    for (const id of shown) talking = renderOne(offices[id], st, now) || talking;
+    if (!talking) N.want('office', null);
+  }
+  function renderOne(o, st, now) {
     const k = JSON.stringify(st);
     if (k !== o.key) { o.key = k; o.ctx.clearRect(0, 0, o.W, o.H); o.draw(o.ctx, st); }
     const r = rect(o);
@@ -114,12 +139,13 @@
       m.x = personX(m);
       m.el.style.transform = `translate(${Math.round(m.x)}px, ${Math.round(S.geo.floorY - N.ground(m.x + 48) - 108)}px)`;
     }
-    if (!talking) N.want('office', null);
+    return talking;
   }
   N.addTicker((f, now) => render(now));
 
   // ---------- life: a fist now and then, a slogan now and then, Nadhem salutes ----------
-  const cur = () => active && offices[active];
+  const all = () => shown.map((id) => offices[id]);
+  const cur = () => { const a = all(); return a.length ? a[Math.floor(Math.random() * a.length)] : null; };
   function raise(m, ms) { m.pose = 'fist'; m.until = performance.now() + ms; N.wake(); }
   function idle() {
     setTimeout(idle, 5000 + Math.random() * 9000);
@@ -136,11 +162,11 @@
   async function salute() {
     const o = cur(); if (!o || N.busyWithSomething()) return;
     const tok = ++S.seq;
-    await N.goTo(rect(o).x - 150);
+    await N.goTo(Math.min(...all().map((x) => x.left)) - 110);   // stand left of the whole row
     if (tok !== S.seq) return;
     S.locked = true; N.setState('fist', 3000, true);
     await N.say(o.call, { hold: 1600 });
-    o.crew.forEach((m, i) => setTimeout(() => raise(m, 2600), i * 120));
+    all().flatMap((x) => x.crew).forEach((m, i) => setTimeout(() => raise(m, 2600), i * 120));   // everyone, both offices
     await sayAs(o.crew[Math.floor(Math.random() * o.crew.length)], o.reply, 1800);
     N.aura && N.aura.add(15, 'salute');
     N.unlock();
@@ -151,5 +177,5 @@
     setInterval(() => { if (cur() && Math.random() < 0.5 && !N.me.shown && !N.busyWithSomething()) salute(); }, 9 * 60000);
   });
   window.kimbo.on('geometry', () => { for (const o of Object.values(offices)) o.key = ''; N.wake(); });
-  N.offices = { register, list: offices, active: () => active, salute, rect: () => cur() && rect(cur()) };
+  N.offices = { register, list: offices, shown: () => shown.slice(), salute, rect: (id) => offices[id] && shown.includes(id) ? rect(offices[id]) : null };
 })();

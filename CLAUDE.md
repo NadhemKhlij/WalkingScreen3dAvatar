@@ -27,7 +27,7 @@ taskbar. Built in stages from the guide "Build your own Kimbo, Windows PC versio
 | `buddies.js` | Visitors (Amal, cousin, delivery, Zitouna, dog, pigeon, robot) and rides |
 | `amal-art.js` | Amal's look, 13 outfits, vehicles |
 | `snow-art.js`, `snow.js` | Part 4 snow scene: falling snow, piles on taskbar + window tops, snowballs, snowmen dress-up, plow, snowball fight |
-| `offices.js` | Party office at the right end; one at a time, switches hourly (`settings.office`) |
+| `offices.js` | Party offices at the right end, side by side by default (`settings.office`: both, auto = one per hour, bpp, pt, off) |
 | `panthers.js` | Black Panther Party office + Huey P. Newton, Bobby Seale, Kathleen Cleaver, Fred Hampton, Elaine Brown, Assata Shakur |
 | `workers.js` | Workers' Party (حزب العمال) office in Tunis + Hamma Hammami, Radhia Nasraoui, Nabil Barakati, Chokri Belaïd |
 | `browser-stub.js` | Fake `window.kimbo` so `index.html` runs in a browser for tests |
