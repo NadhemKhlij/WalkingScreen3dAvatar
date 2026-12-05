@@ -554,6 +554,7 @@
       case 'dance': return Object.assign(p, { name: 'dance', frame: S.frame, smile: !p.talk });
       case 'wave': return Object.assign(p, { name: 'wave', frame: S.frame, smile: !p.talk });
       case 'jump': case 'fall': case 'sign': case 'waitFood': case 'armsUpBrief': return Object.assign(p, { name: 'armsUp' });
+      case 'fist': return Object.assign(p, { name: 'fist', smile: !p.talk });
       case 'stretch': return Object.assign(p, { name: S.frame ? 'armsUp' : 'stand', blink: !S.frame });
       case 'eat': return Object.assign(p, { name: 'stand', talk: S.frame === 1, smile: S.frame === 0 });
       case 'prop': case 'focus': return Object.assign(p, { name: S.prop });

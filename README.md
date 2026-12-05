@@ -45,6 +45,8 @@ click **More info**, then **Run anyway**.
 | `buddies.js` | Visitors and their dialogue. Rename them after your friends here |
 | `snow.js` | Snow scene: falling snow, piles on the taskbar and window tops, snowballs, snowmen + dress-up, snowplow, snowball fight |
 | `snow-art.js` | Snow pixel art: flakes, snowballs, snowman outfits, plow |
+| `amal-art.js` | Amal: her look, 13 outfits, and her rides (scooter, convertible, helicopter, private jet) |
+| `panthers.js` | Black Panther Party office with Huey P. Newton, Bobby Seale, Kathleen Cleaver, Fred Hampton, Elaine Brown and Assata Shakur |
 | `sign.html` | Small window to type a to-do for his sign |
 | `browser-stub.js` | Lets `index.html` run in a normal browser for previews |
 | `tools/sheet.html` | Sprite sheet of every outfit × pose |

@@ -11,6 +11,9 @@
   #house { z-index: 1; cursor: pointer; }
   #char { z-index: 3; }
   .buddy { z-index: 2; cursor: pointer; }
+  #hq { position: absolute; left: 0; top: 0; z-index: 1; cursor: pointer; image-rendering: pixelated; will-change: transform; }
+  .panther { position: absolute; left: 0; top: 0; z-index: 2; cursor: pointer; image-rendering: pixelated; will-change: transform; }
+  .vehicle { position: absolute; left: 0; top: 0; z-index: 1; image-rendering: pixelated; pointer-events: none; }
   #kimbo-canvas { display: block; image-rendering: pixelated; cursor: grab; }
 
   /* pixel speech bubbles: cream, thick black border, hard shadow, bold mono text, tail pointing at the speaker */
@@ -131,7 +134,9 @@
   <script src="kimbo.js"></script>
   <script src="aura.js"></script>
   <script src="fun.js"></script>
+  <script src="amal-art.js"></script>
   <script src="buddies.js"></script>
+  <script src="panthers.js"></script>
   <script src="snow-art.js"></script>
   <script src="snow.js"></script>
 </body>

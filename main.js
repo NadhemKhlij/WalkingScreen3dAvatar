@@ -18,6 +18,7 @@ const DEFAULTS = {
   outfit: 'auto', scene: 'auto', noticeApps: true, breaks: true, buddies: true,
   followCursor: true, battery: true, aura: true, startAtLogin: false, weatherReactions: true,
   showHouse: true, houseRoof: 'terracotta', houseWall: 'cream', housePlant: true, houseLights: true, houseFlag: true,
+  showHQ: true,
   snowIntensity: 'medium', snowWindows: true, snowBalls: true, snowPlow: true,
 };
 const settingsFile = path.join(app.getPath('userData'), 'settings.json');
@@ -130,8 +131,9 @@ function buildTray() {
     { label: 'Focus 25m (start / stop)', click: act('focus') },
     { label: 'Hold a sign...', click: () => openSign() },
     { label: 'Clear sign', click: act('clearSign') },
-    { label: 'Invite a buddy', submenu: ['surprise', 'zitouna', 'cousin', 'friend', 'delivery', 'dog', 'pigeon', 'robot'].map((id) => ({ label: id[0].toUpperCase() + id.slice(1), click: act('buddy', id) })) },
+    { label: 'Invite a buddy', submenu: ['surprise', 'zitouna', 'amal', 'cousin', 'delivery', 'dog', 'pigeon', 'robot'].map((id) => ({ label: id[0].toUpperCase() + id.slice(1), click: act('buddy', id) })) },
     { label: 'Weather in Paris', click: act('weather') },
+    { label: 'Power to the people (visit the Panthers)', click: act('salute') },
     { label: 'Scene', submenu: [['auto', 'Auto (weather + season)'], ['snow', 'Snow'], ['off', 'Off']].map(([v, l]) => ({ label: l, type: 'radio', checked: (settings.scene || 'auto') === v, click: () => setSetting('scene', v, true) })) },
     { label: 'Snow', submenu: [
       ...[['light', 'Light'], ['medium', 'Medium'], ['blizzard', 'Blizzard']].map(([v, l]) => ({ label: l, type: 'radio', checked: settings.snowIntensity === v, click: () => setSetting('snowIntensity', v, true) })),
@@ -147,6 +149,7 @@ function buildTray() {
     { type: 'separator' },
     { label: `Show ${NAME}`, type: 'checkbox', checked: !!settings.showChar, click: (item) => setSetting('showChar', item.checked, true) },
     { label: 'Notice my apps', type: 'checkbox', checked: !!settings.noticeApps, click: (item) => { setSetting('noticeApps', item.checked, true); appWatcher(); } },
+    { label: 'Black Panther Party office', type: 'checkbox', checked: settings.showHQ !== false, click: (item) => setSetting('showHQ', item.checked, true) },
     { label: 'Sounds', type: 'checkbox', checked: !!settings.sounds, click: (item) => setSetting('sounds', item.checked, true) },
     { label: 'Start at login', type: 'checkbox', checked: !!settings.startAtLogin, click: (item) => setSetting('startAtLogin', item.checked, true) },
     { type: 'separator' },

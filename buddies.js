@@ -15,16 +15,26 @@
       ],
       click: ['Wa cousin!', 'Lend me 20 euros?', 'Bro is locked in fr'],
     },
-    friend: {
-      name: 'Friend', kind: 'person', outfit: 'friend',
-      look: { beardStyle: 'none', earringOn: false, hairStyle: 'long', hair: '#3a2418', hairHi: '#5a3a28', skin: '#e8bfa0', skinShade: '#cc9e7e', skinLight: '#f4d4ba', skinDark: '#b0846a', brow: '#3a2418', lip: '#c4545a', iris: '#4a3020' },
+    amal: {
+      name: 'Amal', kind: 'person', amal: true, hearts: true, weight: 3,
+      rides: { walk: 3, scooter: 3, car: 2, heli: 1.2, jet: 0.6 },
+      arrive: {
+        scooter: [['b', 'Trottinette gang!'], ['n', 'Fais attention, habibti!']],
+        car: [['b', 'Need a ride, beau gosse?'], ['n', 'Amal?! Whose car is this?'], ['b', 'Mine. Today.']],
+        heli: [['b', 'I was in the neighbourhood.'], ['n', 'In a HELICOPTER?!'], ['b', 'Traffic in Paris, you know.']],
+        jet: [['b', 'Just landed from Tunis!'], ['n', 'Private jet?! Main character energy.'], ['b', 'I brought you mlewi.'], ['food', 'mlewi']],
+      },
       scripts: [
-        [['b', 'Hey you! Taking a break?'], ['n', 'For you? Always.'], ['hearts'], ['b', "Don't work too hard, ok?"]],
-        [['b', 'Coffee later?'], ['n', 'Kahwa? Bien sûr.'], ['hearts'], ['b', "It's a date."]],
-        [['b', 'Dance with me!'], ['n', "Let's go!"], ['hearts'], ['dance']],
+        [['b', 'Coucou habibi!'], ['n', 'Amal! Ya 3omri!'], ['hearts'], ['b', 'Tu manges bien au moins ?'], ['n', 'Euh... define "bien".']],
+        [['b', 'Dance with me!'], ['n', 'Yalla!'], ['hearts'], ['dance'], ['b', 'Hahaha, you dance like a robot']],
+        [['b', 'Take a break, you work too much.'], ['n', 'Five more minutes...'], ['b', 'Nadhem.'], ['n', 'Ok ok, break.'], ['hearts']],
+        [['b', 'Did you drink water today?'], ['n', '...coffee counts?'], ['b', 'Non.'], ['n', 'Ok I will drink water.']],
+        [['b', "Kahwa ? Je t'invite."], ['n', 'Bien sûr!'], ['hearts'], ['b', "It's a date."]],
+        [['b', 'Tu me manques.'], ['n', "I'm right here, on your screen!"], ['hearts'], ['b', 'Not the same, habibi.']],
+        [['b', 'How is Zitouna?'], ['n', 'Grumpy. As usual.'], ['b', 'Like his dad.'], ['n', 'Hey!']],
+        [['b', 'Bravo mon cœur, I am proud of you.'], ['n', 'Yezzi, you make me shy.'], ['hearts']],
       ],
-      click: ['Hi!', 'Are you eating well?', 'Proud of you'],
-      hearts: true,
+      click: ['Coucou!', 'Habibi ❤', 'Tu me manques', 'Bisous!', 'Drink water!', 'Bravo mon cœur', 'Yezzi men el khidma!'],
     },
     delivery: {
       name: 'Delivery guy', kind: 'person', outfit: 'delivery',
@@ -76,52 +86,110 @@
   N.BUDDIES = BUDDIES;
 
   // ---------- one visitor at a time ----------
-  let v = null; // { id, def, el, ctx, x, dir, state, frame, frameAt, blinkUntil, nextBlink, bubble, key }
+  let v = null;   // the visitor on screen
+  let veh = null; // a parked car / helicopter / jet while its driver is out
   const SC = 2;
+  const AA = window.AmalArt;
   const sizeOf = (def) => def.size || (def.kind === 'person' ? { w: 48, h: 54 } : { w: 32, h: 32 });
+  const FORM_SIZE = (b) => (b.form && b.form !== 'person' ? AA.SIZES[b.form] : b.sz);
+  const SPEED = { person: 1.5, scooter: 3.2, car: 5, heli: 4, jet: 6 };
+  const ctxNow = () => { const w = S.settings.weatherReactions !== false ? N.weather : null; return { scene: N.scene ? N.scene() : null, raining: w && w.rain, cold: w && w.temp <= 8 }; };
 
   function create(id) {
     const def = BUDDIES[id]; const sz = sizeOf(def);
-    const el = document.createElement('canvas'); el.className = 'buddy'; el.width = sz.w; el.height = sz.h;
-    el.style.width = sz.w * SC + 'px'; el.style.height = sz.h * SC + 'px';
+    const el = document.createElement('canvas'); el.className = 'buddy';
     document.body.appendChild(el);
-    const b = { id, def, el, ctx: el.getContext('2d'), sz, x: 0, dir: -1, state: 'walk', frame: 0, frameAt: 0, blinkUntil: 0, nextBlink: 0, key: '' };
-    b.bubble = new N.Bubble(() => ({ cx: b.x + (sz.w * SC) / 2, top: S.geo.floorY - N.ground(b.x + sz.w) - sz.h * SC + (def.kind === 'person' ? 14 : 4) }), id);
-    el.addEventListener('click', () => b.bubble.say(N.pick('bclick-' + id, def.click), { hold: 1800 }));
+    const b = { id, def, el, ctx: el.getContext('2d'), sz, x: 0, alt: 0, dir: -1, state: 'walk', frame: 0, frameAt: 0, blinkUntil: 0, nextBlink: 0, key: '', form: 'person' };
+    b.look = def.amal ? Object.assign({}, AA.AMAL, AA.pickGlasses()) : def.look;
+    b.outfit = def.amal ? AA.pickOutfit(ctxNow()) : def.outfit;
+    b.bubble = new N.Bubble(() => { const fs = FORM_SIZE(b); return { cx: b.x + (fs.w * SC) / 2, top: S.geo.floorY - N.ground(b.x + fs.w) - b.alt - fs.h * SC + (b.form === 'person' && def.kind === 'person' ? 14 : 4) }; }, id);
+    el.addEventListener('click', () => { b.bubble.say(N.pick('bclick-' + id, def.click), { hold: 1800 }); if (def.hearts) hearts(); });
     return b;
   }
-  N.hitTargets.push(() => (v ? { x: v.x + (v.def.kind === 'person' ? 16 : 0), y: S.geo.floorY - v.sz.h * SC, w: v.def.kind === 'person' ? 64 : v.sz.w * SC, h: v.sz.h * SC } : null));
+  function buddyRect() {
+    if (!v) return null;
+    const fs = FORM_SIZE(v), person = v.form === 'person' && v.def.kind === 'person';
+    return { x: v.x + (person ? 16 : 0), y: S.geo.floorY - N.ground(v.x + fs.w) - v.alt - fs.h * SC, w: person ? 64 : fs.w * SC, h: fs.h * SC };
+  }
+  N.hitTargets.push(buddyRect);
+
+  function sizeCanvas(el, w, h) { if (el.width !== w || el.height !== h) { el.width = w; el.height = h; el.style.width = w * SC + 'px'; el.style.height = h * SC + 'px'; } }
+  function drawVisitor(now) {
+    const fs = FORM_SIZE(v); sizeCanvas(v.el, fs.w, fs.h);
+    const talk = v.bubble.typing && Math.floor(now / 110) % 2 === 0;
+    const blink = now < v.blinkUntil;
+    const rotor = v.form === 'heli' ? Math.floor(now / 70) % 2 : 0;
+    const key = [v.form, v.state, v.frame, talk, blink, rotor].join('|');
+    if (key !== v.key) {
+      v.key = key; v.ctx.clearRect(0, 0, fs.w, fs.h);
+      const pose = { name: v.state === 'walk' ? 'walk' : v.state === 'dance' ? 'dance' : v.state === 'wave' ? 'wave' : 'stand', frame: v.frame, talk, blink, smile: v.def.amal ? !talk : v.state === 'dance' };
+      if (v.form === 'scooter') AA.drawScooter(v.ctx, v.look, v.outfit, Object.assign(pose, { name: 'stand' }));
+      else if (v.form === 'car') AA.drawCar(v.ctx, v.look, v.outfit, pose);
+      else if (v.form === 'heli') AA.drawHeli(v.ctx, v.look, v.outfit, Object.assign(pose, { frame: rotor }));
+      else if (v.form === 'jet') AA.drawJet(v.ctx);
+      else if (v.def.kind === 'person') Art.drawPerson(v.ctx, v.look, v.outfit, pose);
+      else if (v.def.kind === 'zitouna') Art.drawCreature(v.ctx, 'zitouna', { pose: v.state === 'walk' ? 'walk' : v.state === 'lie' ? 'lie' : 'sit', frame: v.frame, talk, blink });
+      else Art.drawCreature(v.ctx, v.def.kind, { frame: v.state === 'stand' ? 0 : v.frame, talk, blink });
+    }
+    // art faces: people front, animals/scooter/car/heli right, jet left
+    const flips = v.form === 'jet' ? v.dir > 0 : (v.form !== 'person' || v.def.kind !== 'person') && v.dir < 0 && (v.state === 'walk' || v.form !== 'person');
+    v.el.style.transform = `translate(${Math.round(v.x)}px, ${Math.round(S.geo.floorY - N.ground(v.x + fs.w) - v.alt - fs.h * SC)}px)${flips ? ' scaleX(-1)' : ''}`;
+  }
+  function drawVeh(now) {
+    const fs = AA.SIZES[veh.kind]; sizeCanvas(veh.el, fs.w, fs.h);
+    const rotor = veh.kind === 'heli' && veh.spin ? Math.floor(now / 90) % 2 : 0;
+    const key = veh.kind + rotor + veh.stairs;
+    if (key !== veh.key) {
+      veh.key = key; const c = veh.el.getContext('2d'); c.clearRect(0, 0, fs.w, fs.h);
+      if (veh.kind === 'car') AA.drawCar(c, null, null, {});
+      else if (veh.kind === 'heli') AA.drawHeli(c, null, null, { frame: rotor });
+      else { AA.drawJet(c); if (veh.stairs) AA.drawStairs(c); }
+    }
+    const flip = veh.kind === 'jet' ? veh.dir > 0 : veh.dir < 0;
+    veh.el.style.transform = `translate(${Math.round(veh.x)}px, ${Math.round(S.geo.floorY - fs.h * SC)}px)${flip ? ' scaleX(-1)' : ''}`;
+  }
 
   N.addTicker((f, now) => {
+    if (veh) drawVeh(now);
     if (!v) return;
     if (now > v.nextBlink) { v.blinkUntil = now + 140; v.nextBlink = now + 2000 + Math.random() * 4000; }
     if (v.state === 'walk') {
-      const dx = v.target - v.x, sp = 1.5 * f;
-      if (Math.abs(dx) <= sp) { v.x = v.target; v.state = 'stand'; if (v.arrive) { const a = v.arrive; v.arrive = null; a(); } }
-      else { v.x += Math.sign(dx) * sp; v.dir = Math.sign(dx); }
+      const dx = v.target - v.x, sp = (SPEED[v.form] || 1.5) * f * (v.def.kind === 'person' || v.form !== 'person' ? 1 : 1);
+      if (Math.abs(dx) <= sp) { v.x = v.target; v.alt = v.altTo; v.state = 'stand'; if (v.arrive) { const a = v.arrive; v.arrive = null; a(); } }
+      else {
+        v.x += Math.sign(dx) * sp; v.dir = Math.sign(dx);
+        const p = 1 - Math.abs(v.target - v.x) / Math.max(1, Math.abs(v.target - v.x0));
+        v.alt = v.alt0 + (v.altTo - v.alt0) * (v.ease ? v.ease(p) : p);
+      }
       if (now - v.frameAt > 220) { v.frame ^= 1; v.frameAt = now; }
     } else if (v.state === 'dance') {
       if (now - v.frameAt > 260) { v.frame ^= 1; v.frameAt = now; }
     }
-    const talk = v.bubble.typing && Math.floor(now / 110) % 2 === 0;
-    const blink = now < v.blinkUntil;
-    const key = [v.state, v.frame, talk, blink].join('|');
-    if (key !== v.key) {
-      v.key = key; v.ctx.clearRect(0, 0, v.sz.w, v.sz.h);
-      if (v.def.kind === 'person') Art.drawPerson(v.ctx, v.def.look, v.def.outfit, { name: v.state === 'walk' ? 'walk' : v.state === 'dance' ? 'dance' : 'stand', frame: v.frame, talk, blink, smile: v.state === 'dance' });
-      else if (v.def.kind === 'zitouna') Art.drawCreature(v.ctx, 'zitouna', { pose: v.state === 'walk' ? 'walk' : v.state === 'lie' ? 'lie' : 'sit', frame: v.frame, talk, blink });
-      else Art.drawCreature(v.ctx, v.def.kind, { frame: v.state === 'stand' ? 0 : v.frame, talk, blink });
-    }
-    const flip = v.def.kind !== 'person' && v.dir < 0 && v.state === 'walk' ? ' scaleX(-1)' : '';
-    v.el.style.transform = `translate(${Math.round(v.x)}px, ${Math.round(S.geo.floorY - N.ground(v.x + v.sz.w) - v.sz.h * SC)}px)${flip}`;
+    drawVisitor(now);
   });
 
-  const walk = (x) => new Promise((res) => { v.target = x; v.state = 'walk'; v.arrive = res; N.want('buddy', 33); });
+  // move to x (and to an altitude, for the helicopter and the jet)
+  const walk = (x, alt = v.alt, ease) => new Promise((res) => { v.x0 = v.x; v.alt0 = v.alt; v.altTo = alt; v.ease = ease; v.target = x; v.state = 'walk'; v.arrive = res; N.want('buddy', v.form === 'person' ? 33 : 0); });
+  function pickRide(rides) {
+    const total = Object.values(rides).reduce((a, b) => a + b, 0); let r = Math.random() * total;
+    for (const [k, w] of Object.entries(rides)) { if ((r -= w) <= 0) return k; }
+    return 'walk';
+  }
+  function park(kind, x, dir) {
+    const el = document.createElement('canvas'); el.className = 'vehicle';
+    document.body.appendChild(el);
+    veh = { kind, el, x, dir, key: '', spin: kind === 'heli', stairs: kind === 'jet' };
+    N.want('veh', kind === 'heli' ? 60 : 200);
+    if (kind === 'heli') setTimeout(() => { if (veh) { veh.spin = false; N.want('veh', 1000); } }, 2500);
+  }
+  function unpark() { if (veh) { veh.el.remove(); veh = null; N.want('veh', null); } }
+  // where she steps out of each ride (sprite px from the vehicle's left, facing right)
+  const DOOR = { car: 54, heli: 66, jet: 40 };
 
-  async function visit(id) {
+  async function visit(id, forceRide) {
     if (v || S.insideHouse || N.focusActive() || (N.game && N.game.on)) return false;
     if (!(id && BUDDIES[id])) {
-      const pool = Object.keys(BUDDIES).flatMap((k) => Array(BUDDIES[k].weight || 1).fill(k));
+      const pool = Object.keys(BUDDIES).flatMap((k) => Array(Math.round((BUDDIES[k].weight || 1) * 2)).fill(k));
       id = pool[Math.floor(Math.random() * pool.length)];
     }
     if (S.state === 'sleep') N.setState('idle', 500);
@@ -130,15 +198,43 @@
     N.me.finish(null);
     S.locked = true; N.setState('idle', 120000, true);
     const fromRight = N.center() < S.geo.width / 2;
+    const side = fromRight ? 1 : -1;
     const w = v.sz.w * SC;
-    v.x = fromRight ? S.geo.width + 10 : -w - 10;
-    v.dir = fromRight ? -1 : 1;
     const standX = fromRight ? N.center() + 40 : N.center() - 40 - w;
-    await walk(standX);
+    let ride = v.def.rides ? forceRide || pickRide(v.def.rides) : 'walk';
+    const room = fromRight ? S.geo.width - N.center() : N.center();
+    if (ride === 'jet' && room < 520) ride = 'heli';
+    if (ride === 'heli' && room < 330) ride = 'car';
+    if (ride === 'car' && room < 300) ride = 'scooter';
+    v.ride = ride;
+    v.dir = -side;
+
+    if (ride === 'walk' || ride === 'scooter') {
+      v.form = ride === 'scooter' ? 'scooter' : 'person';
+      v.x = fromRight ? S.geo.width + 10 : -w - 10;
+      await walk(standX);
+    } else {
+      const fs = AA.SIZES[ride], vw = fs.w * SC;
+      // the ride stops with its door just beyond where she will stand
+      const doorPx = (ride === 'jet' ? (fromRight ? DOOR.jet : fs.w - DOOR.jet) : (fromRight ? fs.w - DOOR[ride] : DOOR[ride])) * SC;
+      const doorX = fromRight ? standX + w + 30 : standX - 30;
+      const parkX = Math.max(-vw / 3, Math.min(S.geo.width - vw * 2 / 3, doorX - doorPx));
+      v.form = ride;
+      v.x = fromRight ? S.geo.width + 20 : -vw - 20;
+      if (ride === 'heli') { v.alt = 320; await walk(parkX, 0, (p) => p * p); }
+      else if (ride === 'jet') { v.alt = 140; await walk(parkX, 0, (p) => Math.min(1, p * 1.6)); }
+      else await walk(parkX);
+      if (tok !== S.seq) return cleanup(tok);
+      park(ride, parkX, v.dir);
+      v.form = 'person'; v.alt = 0;
+      v.x = parkX + doorPx - w / 2; v.key = '';
+      await N.sleep(400);
+      await walk(standX);
+    }
     N.want('buddy', null);
-    v.dir = fromRight ? -1 : 1;
-    const script = N.pick('bscript-' + id, v.def.scripts);
-    for (const step of script) {
+    v.dir = -side;
+    const steps = [...(v.def.arrive && v.def.arrive[ride] || []), ...N.pick('bscript-' + id, v.def.scripts)];
+    for (const step of steps) {
       if (tok !== S.seq || !v) break;
       const [kind, arg] = step;
       if (kind === 'b') await v.bubble.say(arg, { hold: 1900 });
@@ -152,10 +248,28 @@
     N.aura && N.aura.met(id);
     if (v) {
       v.bubble.hide();
-      await walk(fromRight ? S.geo.width + 20 : -w - 20);
-      N.want('buddy', null);
-      v.bubble.destroy(); v.el.remove(); v = null;
+      if (veh) {
+        // back to the ride, then off it goes
+        const fs = AA.SIZES[veh.kind], vw = fs.w * SC;
+        const doorPx = (veh.kind === 'jet' ? (fromRight ? DOOR.jet : fs.w - DOOR.jet) : (fromRight ? fs.w - DOOR[veh.kind] : DOOR[veh.kind])) * SC;
+        await walk(veh.x + doorPx - w / 2);
+        const kind = veh.kind, px = veh.x; unpark();
+        v.form = kind; v.x = px; v.key = '';
+        await N.sleep(300);
+        const out = fromRight ? -vw - 40 : S.geo.width + 40;   // keep going the same way
+        if (kind === 'heli') await walk(px + (out - px) * 0.25, 360, (p) => p);
+        else if (kind === 'jet') await walk(out, 220, (p) => Math.max(0, p - 0.35) * 1.6);
+        else await walk(out);
+        if (kind === 'heli') await walk(out, 360);
+      } else {
+        await walk(fromRight ? S.geo.width + 20 : -w - 20);
+      }
     }
+    return cleanup(tok);
+  }
+  function cleanup(tok) {
+    N.want('buddy', null); unpark();
+    if (v) { v.bubble.destroy(); v.el.remove(); v = null; }
     if (tok === S.seq || S.state === 'idle') { S.locked = false; N.setState('idle', 1500); }
     return true;
   }

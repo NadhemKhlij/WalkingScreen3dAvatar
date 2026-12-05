@@ -269,6 +269,7 @@
       case 'umbrella': g.armR = 'pole'; break;
       case 'jump': g.dy = -4; g.armL = g.armR = 'up'; break;
       case 'sign': g.armL = g.armR = 'up'; break;
+      case 'fist': g.armR = 'fist'; break;
       case 'dance': g.legs = f ? 'stepR' : 'stepL'; g.armL = f ? 'up' : 'down'; g.armR = f ? 'down' : 'up'; g.dy = f ? -1 : 0; break;
     }
     if (pose.umbrella) g.armR = 'pole';  // can walk while holding the umbrella
@@ -285,6 +286,9 @@
       const leg = { side: L.side, x: L.x, y: top, w: 6, h: bottom - top };
       if (o.robe) {
         // only feet show under the robe
+      } else if (o.skirt) {
+        R(c, leg.x + 1, top, 4, leg.h, o.tights || CUR.skin); R(c, leg.x + 1, top, 1, leg.h, o.tights ? o.tightsShade || o.tights : CUR.skinShade);
+        if (o.boots) R(c, leg.x, bottom - 3, 6, 3, o.shoes);
       } else if (o.shorts) {
         R(c, leg.x, top, 6, 4, o.pants); R(c, L.side < 0 ? leg.x : leg.x + 5, top, 1, 4, o.pantsShade);
         R(c, leg.x + 1, top + 4, 4, leg.h - 4, CUR.skin); R(c, leg.x + 1, top + 4, 1, leg.h - 4, CUR.skinShade);
@@ -302,6 +306,11 @@
       } else {
         R(c, sx, bottom, 7, 2, o.shoes); R(c, sx, bottom + 1, 7, 1, o.shoesShade);
       }
+    }
+    if (o.skirt) { // flared skirt from the waist
+      const k = o.skirt, y = g.ty + 11, len = k.len || 6;
+      for (let i = 0; i < len; i++) { const fl = Math.min(k.flare == null ? 2 : k.flare, Math.floor(i / 2)); R(c, 15 - fl, y + i, 18 + fl * 2, 1, k.col); D(c, [15 - fl, y + i, 32 + fl, y + i], k.shade); }
+      if (k.detail) k.detail(c, y, len);
     }
     if (o.robe) {
       const y = g.ty + 12;
@@ -353,6 +362,13 @@
         if (shortS) R(c, side < 0 ? 15 : 28, fy, 5, 3, CUR.skin); else R(c, side < 0 ? 15 : 28, fy, 5, 3, sleeve);
         hand(side < 0 ? 19 : 26, fy);
         void fx;
+        break;
+      }
+      case 'fist': { // raised fist, arm straight up
+        const fx = x + side;
+        seg(x, ty + 1, 3, 2);
+        if (shortS) { seg(fx, ty - 5, 3, 6); seg(fx, ty - 19, 3, 14, true); } else seg(fx, ty - 19, 3, 20);
+        R(c, fx - 1, ty - 24, 5, 5, CUR.skin); R(c, fx - 1, ty - 20, 5, 1, CUR.skinShade); D(c, [fx, ty - 23, fx + 2, ty - 23, fx, ty - 22, fx + 2, ty - 22], CUR.skinShade);
         break;
       }
       case 'pole': {
@@ -407,10 +423,13 @@
       R(c, 19, y + 22, 3, 1, L.skinShade); R(c, 26, y + 22, 3, 1, L.skinShade); // lids
     }
     // thick, slightly arched eyebrows
-    R(c, 18, y + 20, 5, 1, L.brow); R(c, 19, y + 19, 4, 1, L.brow);
-    R(c, 26, y + 20, 5, 1, L.brow); R(c, 26, y + 19, 4, 1, L.brow);
+    if (L.browStyle === 'thin') { R(c, 19, y + 19, 4, 1, L.brow); D(c, [18, y + 20], L.brow); R(c, 26, y + 19, 4, 1, L.brow); D(c, [30, y + 20], L.brow); }
+    else { R(c, 18, y + 20, 5, 1, L.brow); R(c, 19, y + 19, 4, 1, L.brow); R(c, 26, y + 20, 5, 1, L.brow); R(c, 26, y + 19, 4, 1, L.brow); }
+    if (L.lashes && !pose.blink) D(c, [18, y + 22, 30, y + 22], L.brow);
+    if (L.blush) { R(c, 18, y + 25, 3, 1, L.blush); R(c, 28, y + 25, 3, 1, L.blush); }
     // small hoop earring (his left ear)
-    if (L.earringOn !== false) { D(c, [33, y + 25, 34, y + 26, 33, y + 27], L.earring); D(c, [34, y + 25], '#77777f'); }
+    if (L.earringStyle === 'goldhoop') { for (const ex of [15, 33]) { D(c, [ex, y + 25, ex - 1 + (ex > 20 ? 2 : 0), y + 26, ex - 1 + (ex > 20 ? 2 : 0), y + 27, ex, y + 28], '#e2b43c'); } }
+    else if (L.earringOn !== false) { D(c, [33, y + 25, 34, y + 26, 33, y + 27], L.earring); D(c, [34, y + 25], '#77777f'); }
     // ---- beard: short trimmed stubble, darker moustache ----
     const B = L.beard, BH = L.beardHi;
     if (L.beardStyle !== 'none') {
@@ -432,9 +451,37 @@
     } else {
       R(c, 22, y + 28, 5, 1, L.lip); D(c, [24, y + 28], '#8e4740');
     }
+    if (L.necklace) { D(c, [21, y + 32, 22, y + 33, 23, y + 34, 24, y + 34, 25, y + 34, 26, y + 33, 27, y + 32], L.necklace); D(c, [24, y + 35], '#fff2b0'); }
     // ---- hair: neat and short, temples receding (M hairline), faded sides ----
     const Hc = L.hair, side = L.hairSide || '#3b302a';
-    if (!o.hood && L.hairStyle === 'long') {
+    if (!o.hood && L.hairStyle === 'wavy') {
+      // long wavy hair with volume and swept bangs, falling past the shoulders (Amal)
+      const HH = L.hairHi;
+      R(c, 19, y + 7, 11, 1, Hc); R(c, 17, y + 8, 15, 1, Hc); R(c, 15, y + 9, 19, 2, Hc); R(c, 14, y + 11, 21, 2, Hc);
+      R(c, 17, y + 13, 8, 1, Hc); R(c, 17, y + 14, 5, 1, Hc); R(c, 17, y + 15, 2, 2, Hc);   // bangs swept to the right
+      R(c, 28, y + 13, 4, 1, Hc); R(c, 30, y + 14, 2, 2, Hc);
+      for (let yy = 13; yy <= 39; yy++) {
+        const e = [0, 1, 1, 0][yy % 4], low = yy >= 30;
+        R(c, 13 - e, y + yy, (low ? 3 : 4) + e, 1, Hc);          // left side, inner edge hugs the face
+        R(c, low ? 33 : 32, y + yy, (low ? 3 : 4) + e, 1, Hc);    // right side
+      }
+      D(c, [13, y + 40, 15, y + 40, 34, y + 40, 36, y + 40, 12, y + 41, 35, y + 41], Hc);
+      D(c, [19, y + 9, 22, y + 10, 26, y + 9, 29, y + 10, 21, y + 13, 14, y + 17, 15, y + 22, 14, y + 27, 13, y + 33, 15, y + 37, 34, y + 18, 33, y + 23, 34, y + 28, 35, y + 33, 34, y + 37], HH);
+      if (L.earringStyle === 'goldhoop') for (const ex of [16, 32]) D(c, [ex, y + 26, ex, y + 27, ex, y + 28], '#e2b43c');
+    } else if (!o.hood && L.hairStyle === 'afro') {
+      // big round afro
+      const HH = L.hairHi;
+      R(c, 18, y + 3, 13, 1, Hc); R(c, 15, y + 4, 19, 1, Hc); R(c, 13, y + 5, 23, 2, Hc); R(c, 12, y + 7, 25, 7, Hc);
+      R(c, 12, y + 14, 5, 7, Hc); R(c, 32, y + 14, 5, 7, Hc); R(c, 13, y + 21, 3, 3, Hc); R(c, 33, y + 21, 3, 3, Hc);
+      R(c, 17, y + 14, 15, 1, Hc); D(c, [17, y + 15, 31, y + 15], Hc);
+      D(c, [12, y + 6, 36, y + 6, 11, y + 10, 37, y + 10, 11, y + 16, 37, y + 16], Hc);
+      D(c, [16, y + 6, 21, y + 5, 27, y + 6, 31, y + 7, 14, y + 10, 19, y + 9, 24, y + 8, 29, y + 10, 34, y + 11, 13, y + 15, 35, y + 17, 15, y + 19, 33, y + 20], HH);
+    } else if (!o.hood && L.hairStyle === 'short') {
+      // short cropped hair, rounded hairline
+      R(c, 18, y + 9, 13, 1, Hc); R(c, 17, y + 10, 15, 4, Hc); R(c, 16, y + 11, 1, 7, Hc); R(c, 32, y + 11, 1, 7, Hc);
+      D(c, [17, y + 14, 31, y + 14], Hc);
+      D(c, [19, y + 10, 22, y + 11, 25, y + 10, 28, y + 11, 20, y + 12, 26, y + 12], L.hairHi);
+    } else if (!o.hood && L.hairStyle === 'long') {
       R(c, 16, y + 8, 17, 7, Hc); R(c, 18, y + 7, 13, 1, Hc);
       R(c, 14, y + 11, 3, 22, Hc); R(c, 32, y + 11, 3, 22, Hc);       // hair down past the shoulders
       R(c, 13, y + 16, 1, 15, Hc); R(c, 35, y + 16, 1, 15, Hc);
@@ -459,7 +506,24 @@
       c.clearRect(14, y + 8, 2, 1); c.clearRect(33, y + 8, 2, 1);
     }
     // ---- glasses: thick round dark frames ----
-    if (pose.glasses !== undefined ? pose.glasses : L.glassesOn) {
+    const gOn = pose.glasses !== undefined ? pose.glasses : L.glassesOn;
+    if (gOn && L.glassesStyle === 'square') { // big square frames
+      const G = L.glasses;
+      for (const gx of [17, 25]) {
+        R(c, gx, y + 20, 7, 1, G); R(c, gx, y + 25, 7, 1, G); R(c, gx, y + 21, 1, 4, G); R(c, gx + 6, y + 21, 1, 4, G);
+        D(c, [gx + 1, y + 21], 'rgba(255,255,255,0.55)');
+      }
+      R(c, 24, y + 22, 1, 1, G); D(c, [16, y + 21, 32, y + 21], G);
+    } else if (gOn && L.glassesStyle === 'pink') { // rosy tortoiseshell ovals
+      for (const gx of [17, 25]) {
+        R(c, gx + 1, y + 20, 5, 1, '#c46d7e'); R(c, gx + 1, y + 25, 5, 1, '#c46d7e'); R(c, gx, y + 21, 1, 4, '#a85666'); R(c, gx + 6, y + 21, 1, 4, '#a85666');
+        R(c, gx + 1, y + 21, 5, 4, 'rgba(240,160,180,0.25)');
+      }
+      R(c, 24, y + 22, 1, 1, '#a85666');
+    } else if (gOn && L.glassesStyle === 'shades') { // black oval sunglasses
+      for (const gx of [17, 25]) { R(c, gx + 1, y + 20, 5, 1, '#111'); R(c, gx, y + 21, 7, 4, '#15151b'); R(c, gx + 1, y + 25, 5, 1, '#111'); D(c, [gx + 1, y + 21, gx + 2, y + 22], '#5d6a8a'); }
+      R(c, 24, y + 22, 1, 1, '#111');
+    } else if (gOn) {
       const G = L.glasses;
       for (const gx of [18, 25]) {
         R(c, gx + 1, y + 21, 4, 1, G); R(c, gx + 1, y + 25, 4, 1, G);
@@ -520,6 +584,7 @@
 
   // drawPerson(ctx, look, outfit, pose) — draws onto a 48x54 canvas context.
   function drawPerson(c, look, outfitKey, pose) {
+    if (look && look.base) look = Object.assign({}, look.base, look);
     CUR = look ? Object.assign({}, LOOK, look) : LOOK;
     const o = OUTFITS[outfitKey] || OUTFITS.tracksuit;
     pose = pose || { name: 'stand' };
@@ -755,5 +820,5 @@
     c.drawImage(tmp, 12, 5, 24, 30, 0, 0, size, size * 30 / 24);
   }
 
-  root.Art = { W, H, LOOK, OUTFITS, drawPerson, renderPerson, autoOutfit, drawFace, drawHouse, drawCreature, HOUSE_W, HOUSE_H, ROOFS, WALLS, R, D };
+  root.Art = { cur: () => CUR, W, H, LOOK, OUTFITS, drawPerson, renderPerson, autoOutfit, drawFace, drawHouse, drawCreature, HOUSE_W, HOUSE_H, ROOFS, WALLS, R, D };
 })(typeof window !== 'undefined' ? window : globalThis);
