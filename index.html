@@ -7,30 +7,103 @@
 <style>
   html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; user-select: none; }
   body { font-family: Consolas, Menlo, 'Courier New', monospace; }
-  #char { position: absolute; left: 0; top: 0; will-change: transform; }
+  #char, #house, .buddy { position: absolute; left: 0; top: 0; will-change: transform; image-rendering: pixelated; }
+  #house { z-index: 1; cursor: pointer; }
+  #char { z-index: 3; }
+  .buddy { z-index: 2; cursor: pointer; }
   #kimbo-canvas { display: block; image-rendering: pixelated; cursor: grab; }
-  #kimbo-canvas:active { cursor: grabbing; }
 
-  /* pixel speech bubble: cream, thick black border, hard shadow, bold mono text, tail pointing at him */
-  #bubble {
-    position: absolute; left: 0; top: 0; max-width: 260px; padding: 8px 11px;
+  /* pixel speech bubbles: cream, thick black border, hard shadow, bold mono text, tail pointing at the speaker */
+  .bubble {
+    position: absolute; left: 0; top: 0; z-index: 10; max-width: 260px; padding: 8px 11px;
     background: #fff7e6; color: #1b1b1b; border: 3px solid #111; box-shadow: 4px 4px 0 #111;
     font: bold 14px/1.35 Consolas, Menlo, 'Courier New', monospace; white-space: pre-wrap;
     opacity: 0; pointer-events: none; transition: opacity .12s; --tail: 50%;
   }
-  #bubble.show { opacity: 1; pointer-events: auto; }
-  #bubble::after, #bubble::before { content: ''; position: absolute; top: 100%; width: 0; height: 0; border-style: solid; }
-  #bubble::before { left: calc(var(--tail) - 9px); border-width: 11px 9px 0 9px; border-color: #111 transparent transparent transparent; }
-  #bubble::after  { left: calc(var(--tail) - 5px); border-width: 6px 5px 0 5px; border-color: #fff7e6 transparent transparent transparent; }
+  .bubble.show { opacity: 1; pointer-events: auto; }
+  .bubble::after, .bubble::before { content: ''; position: absolute; top: 100%; width: 0; height: 0; border-style: solid; }
+  .bubble::before { left: calc(var(--tail) - 9px); border-width: 11px 9px 0 9px; border-color: #111 transparent transparent transparent; }
+  .bubble::after  { left: calc(var(--tail) - 5px); border-width: 6px 5px 0 5px; border-color: #fff7e6 transparent transparent transparent; }
+  .bubble .btns { display: none; gap: 8px; margin-top: 8px; }
+  .bubble button {
+    font: bold 13px Consolas, Menlo, monospace; padding: 3px 12px; cursor: pointer;
+    background: #ffd84a; color: #111; border: 3px solid #111; box-shadow: 2px 2px 0 #111;
+  }
+  .bubble button:last-child { background: #f2f0ea; }
+  .bubble button:active { transform: translate(2px, 2px); box-shadow: none; }
+
+  /* wooden sign he holds up (funny signs, to-do, focus countdown) */
+  #sign { position: absolute; left: 0; top: 0; z-index: 4; display: none; flex-direction: column; align-items: center; pointer-events: none; }
+  #sign.show { display: flex; }
+  #sign .board {
+    background: #ddb06b; color: #3b2410; border: 3px solid #8a5f2c; box-shadow: 3px 3px 0 #5b3a1a;
+    font: bold 12px/1.2 Consolas, Menlo, monospace; padding: 4px 8px; max-width: 180px; text-align: center; white-space: pre-wrap;
+  }
+  #sign.focus .board { background: #1d2633; color: #5ff4ff; border-color: #5ff4ff; box-shadow: 3px 3px 0 #0b1018; font-size: 14px; }
+  #sign .stick { width: 4px; height: 12px; background: #8a5f2c; }
+
+  /* z Z z while he sleeps, chimney smoke while he naps inside */
+  #zzz { position: absolute; left: 0; top: 0; z-index: 4; display: none; font: bold 16px Consolas, monospace; color: #fff; text-shadow: 2px 2px 0 #1b2a44; pointer-events: none; }
+  #zzz.show { display: block; }
+  #zzz span { position: absolute; animation: zz 3s linear infinite; opacity: 0; }
+  #zzz span:nth-child(2) { animation-delay: 1s; font-size: 20px; }
+  #zzz span:nth-child(3) { animation-delay: 2s; }
+  @keyframes zz { 0% { transform: translate(0, 0); opacity: 0 } 15% { opacity: 1 } 100% { transform: translate(24px, -50px); opacity: 0 } }
+  #smoke { position: absolute; left: 0; top: 0; z-index: 0; display: none; pointer-events: none; }
+  #smoke.show { display: block; }
+  #smoke i { position: absolute; width: 10px; height: 10px; background: rgba(230,230,235,.85); animation: puff 3.6s linear infinite; opacity: 0; }
+  #smoke i:nth-child(2) { animation-delay: 1.2s; } #smoke i:nth-child(3) { animation-delay: 2.4s; }
+  @keyframes puff { 0% { transform: translate(0, 0) scale(.6); opacity: 0 } 15% { opacity: .9 } 100% { transform: translate(18px, -60px) scale(1.8); opacity: 0 } }
+
+  /* food tray */
+  #food-tray {
+    position: absolute; left: 0; top: 0; z-index: 9; display: none; gap: 4px; padding: 6px;
+    background: #fff7e6; border: 3px solid #111; box-shadow: 4px 4px 0 #111;
+  }
+  #food-tray.show { display: flex; }
+  #food-tray button { font-size: 24px; width: 40px; height: 40px; padding: 0; cursor: grab; background: #f2e6cc; border: 2px solid #111; }
+  #food-tray button:hover { background: #ffd84a; }
+  #food-tray .close { font: bold 16px Consolas, monospace; width: 28px; cursor: pointer; background: #f2f0ea; }
+  .flying-food, .cup { position: absolute; left: 0; top: 0; z-index: 11; font-size: 28px; pointer-events: none; line-height: 32px; width: 32px; text-align: center; }
+  .cup { font-size: 26px; }
+  .heart { position: absolute; z-index: 11; color: #ff4d6d; font-size: 18px; pointer-events: none; text-shadow: 1px 1px 0 #7a1020; }
+  .sparkle { position: absolute; z-index: 11; color: #ffd84a; font-size: 22px; pointer-events: none; text-shadow: 1px 1px 0 #111; }
+  .floater { position: absolute; z-index: 12; font: bold 16px Consolas, monospace; color: #ffd84a; text-shadow: 2px 2px 0 #111; pointer-events: none; }
+  .drop { position: absolute; z-index: 11; width: 4px; height: 4px; background: #6b4226; pointer-events: none; }
+
+  #game-hud {
+    position: absolute; left: 50%; top: 18px; transform: translateX(-50%); z-index: 12; display: none;
+    background: #1d2633; color: #ffd84a; border: 3px solid #111; box-shadow: 4px 4px 0 #111;
+    font: bold 20px Consolas, Menlo, monospace; padding: 6px 16px; pointer-events: none;
+  }
+  #game-hud.show { display: block; }
+
+  /* badge / level pop-ups */
+  .popup {
+    position: absolute; left: 50%; top: 40px; z-index: 20; display: flex; gap: 10px; align-items: center;
+    background: #1d2633; color: #fff; border: 3px solid #ffd84a; box-shadow: 4px 4px 0 #111; padding: 8px 14px; pointer-events: none;
+    font-family: Consolas, Menlo, monospace;
+  }
+  .popup .pi { font-size: 26px; }
+  .popup .pt { font: bold 15px Consolas, Menlo, monospace; color: #ffd84a; }
+  .popup .ps { font: bold 12px Consolas, Menlo, monospace; color: #c9d3e0; }
 </style>
 </head>
 <body>
+  <canvas id="house"></canvas>
+  <div id="smoke"><i></i><i></i><i></i></div>
   <div id="char"><canvas id="kimbo-canvas"></canvas></div>
-  <div id="bubble"><div class="text" dir="auto"></div></div>
+  <div id="sign"><div class="board"></div><div class="stick"></div></div>
+  <div id="zzz"><span>z</span><span>Z</span><span>z</span></div>
+  <div id="food-tray"></div>
+  <div id="game-hud"></div>
 
   <script src="browser-stub.js"></script>
   <script src="art.js"></script>
   <script src="lines.js"></script>
   <script src="kimbo.js"></script>
+  <script src="aura.js"></script>
+  <script src="fun.js"></script>
+  <script src="buddies.js"></script>
 </body>
 </html>

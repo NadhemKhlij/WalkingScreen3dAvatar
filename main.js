@@ -1,5 +1,6 @@
 // main.js — main process: overlay window, tray, settings, cursor polling, helpers.
 const { app, BrowserWindow, screen, ipcMain, Tray, Menu, nativeImage, powerMonitor } = require('electron');
+const { spawn } = require('child_process');
 const path = require('path');
 const fs = require('fs');
 
@@ -16,6 +17,7 @@ const DEFAULTS = {
   showChar: true, chatty: 'normal', sounds: true, voice: true, localLines: true,
   outfit: 'auto', scene: 'auto', noticeApps: true, breaks: true, buddies: true,
   followCursor: true, battery: true, aura: true, startAtLogin: false, weatherReactions: true,
+  showHouse: true, houseRoof: 'terracotta', houseWall: 'cream', housePlant: true, houseLights: true, houseFlag: true,
 };
 const settingsFile = path.join(app.getPath('userData'), 'settings.json');
 let settings = { ...DEFAULTS };
@@ -114,9 +116,26 @@ function buildTray() {
   tray = new Tray(trayImage());
   tray.setToolTip(NAME);
   tray.on('click', () => win && win.webContents.send('tray-click'));
+  const act = (name, arg) => () => win && win.webContents.send('action', { name, arg });
   const menu = () => Menu.buildFromTemplate([
     { label: 'Open panel', click: () => win && win.webContents.send('tray-click') },
+    { type: 'separator' },
+    { label: 'Talk', click: act('talk') },
+    { label: 'Joke', click: act('joke') },
+    { label: 'Trick', click: act('trick') },
+    { label: `Feed ${NAME}`, click: act('feed') },
+    { label: 'Coffee game', click: act('game') },
+    { label: 'Sleep', click: act('sleep') },
+    { label: 'Focus 25m (start / stop)', click: act('focus') },
+    { label: 'Hold a sign...', click: () => openSign() },
+    { label: 'Clear sign', click: act('clearSign') },
+    { label: 'Invite a buddy', submenu: ['surprise', 'cousin', 'friend', 'delivery', 'cat', 'dog', 'pigeon', 'robot'].map((id) => ({ label: id[0].toUpperCase() + id.slice(1), click: act('buddy', id) })) },
+    { label: 'Weather in Paris', click: act('weather') },
+    { type: 'separator' },
     { label: `Show ${NAME}`, type: 'checkbox', checked: !!settings.showChar, click: (item) => setSetting('showChar', item.checked, true) },
+    { label: 'Notice my apps', type: 'checkbox', checked: !!settings.noticeApps, click: (item) => { setSetting('noticeApps', item.checked, true); appWatcher(); } },
+    { label: 'Sounds', type: 'checkbox', checked: !!settings.sounds, click: (item) => setSetting('sounds', item.checked, true) },
+    { label: 'Start at login', type: 'checkbox', checked: !!settings.startAtLogin, click: (item) => setSetting('startAtLogin', item.checked, true) },
     { type: 'separator' },
     { label: 'Quit', click: () => app.quit() },
   ]);
@@ -129,7 +148,73 @@ function setSetting(key, value, notifyPage) {
   settings[key] = value;
   saveSettings();
   if (key === 'startAtLogin') applyLoginItem();
+  if (key === 'noticeApps') appWatcher();
   if (notifyPage && win) win.webContents.send('settings', settings);
+}
+
+// ---------- small text prompt window for the to-do sign ----------
+let signWin = null;
+function openSign() {
+  if (signWin) { signWin.focus(); return; }
+  const wa = screen.getPrimaryDisplay().workArea;
+  signWin = new BrowserWindow({
+    width: 380, height: 150, x: Math.round(wa.x + (wa.width - 380) / 2), y: Math.round(wa.y + wa.height / 3),
+    frame: false, transparent: true, backgroundColor: '#00000000', resizable: false, alwaysOnTop: true,
+    skipTaskbar: true, show: false, title: 'Hold a sign',
+    webPreferences: { preload: path.join(ROOT, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true },
+  });
+  signWin.setAlwaysOnTop(true, 'screen-saver');
+  signWin.loadFile(path.join(ROOT, 'sign.html'));
+  signWin.once('ready-to-show', () => { signWin.show(); signWin.focus(); });
+  signWin.on('blur', () => signWin && signWin.close());
+  signWin.on('closed', () => { signWin = null; });
+}
+ipcMain.on('open-sign', openSign);
+ipcMain.on('sign-submit', (_e, text) => {
+  text = String(text || '').trim().slice(0, 60);
+  if (text && win) win.webContents.send('action', { name: 'todo', arg: text });
+  if (signWin) signWin.close();
+});
+ipcMain.on('sign-cancel', () => signWin && signWin.close());
+
+// ---------- noticing apps: one long-running hidden PowerShell (Windows only) ----------
+let watcher = null;
+const WATCH_PS = `
+$ErrorActionPreference = 'SilentlyContinue'
+Add-Type @"
+using System; using System.Runtime.InteropServices;
+public static class FG {
+  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+}
+"@
+$parent = ${process.pid}
+while ($true) {
+  if (-not (Get-Process -Id $parent -ErrorAction SilentlyContinue)) { exit }
+  $h = [FG]::GetForegroundWindow(); $p = [uint32]0
+  [void][FG]::GetWindowThreadProcessId($h, [ref]$p)
+  $n = ''
+  try { $n = (Get-Process -Id $p -ErrorAction Stop).ProcessName } catch {}
+  [Console]::Out.WriteLine($n); [Console]::Out.Flush()
+  Start-Sleep -Seconds 10
+}`;
+function appWatcher() {
+  const want = process.platform === 'win32' && settings.noticeApps;
+  if (!want) { if (watcher) { watcher.kill(); watcher = null; } return; }
+  if (watcher) return;
+  const encoded = Buffer.from(WATCH_PS, 'utf16le').toString('base64');
+  watcher = spawn('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-WindowStyle', 'Hidden', '-EncodedCommand', encoded], { windowsHide: true });
+  let buf = '';
+  watcher.stdout.on('data', (d) => {
+    buf += d.toString();
+    let i;
+    while ((i = buf.indexOf('\n')) >= 0) {
+      const name = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+      if (win && name && name.toLowerCase() !== 'nadhem' && name.toLowerCase() !== 'electron') win.webContents.send('app', name);
+    }
+  });
+  watcher.on('exit', () => { watcher = null; });
+  watcher.on('error', () => { watcher = null; });
 }
 
 // ---------- IPC ----------
@@ -157,6 +242,7 @@ app.whenReady().then(() => {
   buildTray();
   applyLoginItem();
   pollCursor();
+  appWatcher();
   for (const ev of ['display-added', 'display-removed', 'display-metrics-changed']) screen.on(ev, fitWindow);
   const sendPower = () => win && win.webContents.send('power', { onBattery: powerMonitor.isOnBatteryPower() });
   powerMonitor.on('on-battery', sendPower);
@@ -164,11 +250,12 @@ app.whenReady().then(() => {
 });
 // smoke test: KIMBO_SMOKE=<file.png> captures the overlay after a few seconds, then quits
 if (process.env.KIMBO_SMOKE) {
+  app.whenReady().then(() => win && win.webContents.on('console-message', (e) => { if (e.level === 'error' || e.level === 3) console.log('PAGE', e.message); }));
   app.whenReady().then(() => setTimeout(async () => {
     try {
       const img = await win.webContents.capturePage();
       fs.writeFileSync(process.env.KIMBO_SMOKE, img.toPNG());
-      const info = await win.webContents.executeJavaScript('JSON.stringify({x: Nadhem.S.x, state: Nadhem.S.state, outfit: Nadhem.S.outfit, floor: Nadhem.S.geo.floorY, bubble: document.querySelector("#bubble .text").textContent})');
+      const info = await win.webContents.executeJavaScript('JSON.stringify({x: Nadhem.S.x, state: Nadhem.S.state, outfit: Nadhem.S.outfit, floor: Nadhem.S.geo.floorY, bubble: Nadhem.me.text.textContent, aura: Nadhem.aura.data.today, house: !!document.getElementById("house").style.transform})');
       console.log('SMOKE', info, 'clickable', clickable, 'poll', pollMode);
     } catch (e) { console.error('SMOKE FAILED', e); }
     app.quit();
@@ -177,3 +264,4 @@ if (process.env.KIMBO_SMOKE) {
 
 app.on('second-instance', () => win && win.webContents.send('tray-click'));
 app.on('window-all-closed', () => app.quit());
+app.on('will-quit', () => { if (watcher) watcher.kill(); });

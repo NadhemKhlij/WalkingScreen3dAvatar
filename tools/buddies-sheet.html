@@ -1,0 +1,19 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Buddies</title>
+<style>body{background:#6a8fc4;margin:16px;font:bold 13px Consolas,monospace;color:#fff}.row{display:flex;gap:12px;align-items:flex-end;margin:10px 0}canvas{image-rendering:pixelated}</style></head>
+<body><div class="row" id="h"></div><div class="row" id="p"></div><div class="row" id="a"></div><div class="row" id="l"></div>
+<script src="../art.js"></script>
+<script>
+function cv(w,h,s){const c=document.createElement('canvas');c.width=w;c.height=h;c.style.width=w*s+'px';c.style.height=h*s+'px';return c}
+const H=document.getElementById('h');
+for (const o of [{},{night:true,lit:true,lights:true,twinkle:1},{doorOpen:true,roof:'slate',wall:'blue'},{snow:true,night:true,lit:true,lights:true}]){const c=cv(60,56,3);Art.drawHouse(c.getContext('2d'),o);H.appendChild(c)}
+const P=document.getElementById('p');
+const B={cousin:{look:{beardStyle:'none',earringOn:false,hairStyle:'buzz',skin:'#c99070',skinShade:'#a8714f',skinLight:'#dca584',iris:'#4a3020'},o:'cousin'},
+friend:{look:{beardStyle:'none',earringOn:false,hairStyle:'long',hair:'#3a2418',hairHi:'#5a3a28',skin:'#e8bfa0',skinShade:'#cc9e7e',skinLight:'#f4d4ba',brow:'#3a2418',lip:'#c4545a',iris:'#4a3020'},o:'friend'},
+delivery:{look:{beardStyle:'stubble',earringOn:false,skin:'#a87050',skinShade:'#8a5638',skinLight:'#c08a68',beard:'#2a1c14',beardHi:'#3a2a20',stache:'#1c120c'},o:'delivery'}};
+for (const k in B) for (const p of [{name:'walk',frame:0},{name:'walk',frame:1},{name:'stand',talk:true},{name:'stand',blink:true}]){const c=cv(48,54,2);Art.drawPerson(c.getContext('2d'),B[k].look,B[k].o,p);P.appendChild(c)}
+const A=document.getElementById('a');
+for (const k of ['cat','dog','pigeon','robot']) for (const p of [{frame:0},{frame:1},{talk:true},{blink:true}]){const c=cv(32,32,3);Art.drawCreature(c.getContext('2d'),k,p);A.appendChild(c)}
+const L=document.getElementById('l');
+for (const o of [{lying:true,pillow:true,blanket:true},{lying:true,pushup:0},{lying:true,pushup:1}]){const c=cv(54,48,3);Art.renderPerson(c.getContext('2d'),null,o.pushup!==undefined?'gym':'pajamas',{name:'stand',blink:!!o.pillow},o);L.appendChild(c)}
+{const c=cv(48,54,3);Art.drawPerson(c.getContext('2d'),null,'tracksuit',{name:'stand',smile:true});L.appendChild(c)}
+</script></body></html>

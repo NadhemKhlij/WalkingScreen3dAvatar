@@ -39,9 +39,14 @@ click **More info**, then **Run anyway**.
 | `index.html` | The overlay page |
 | `art.js` | All character art, drawn in code (outfits, poses, icons) |
 | `lines.js` | Everything he says. Edit this to change his lines |
-| `kimbo.js` | His brain: state machine, talking, dragging, scheduler |
+| `kimbo.js` | His brain: state machine, talking, questions, jokes, sleeping, house, tricks, focus, breaks, apps, weather, battery, scheduler |
+| `aura.js` | Daily aura, levels, streak, badges and pop-ups |
+| `fun.js` | Feeding tray and the "Catch the coffee" game |
+| `buddies.js` | Visitors and their dialogue. Rename them after your friends here |
+| `sign.html` | Small window to type a to-do for his sign |
 | `browser-stub.js` | Lets `index.html` run in a normal browser for previews |
 | `tools/sheet.html` | Sprite sheet of every outfit × pose |
+| `tools/buddies-sheet.html` | House, buddies, animals, robot |
 | `tools/make-icons.js` | Regenerates `assets/` icons from `art.js` (`npm run icons`) |
 
 ## Testing checklist (on the PC)
@@ -49,4 +54,9 @@ click **More info**, then **Run anyway**.
 - [ ] He appears just above the taskbar, with no taskbar button, at 100% and 150% display scaling.
 - [ ] Clicks pass through everywhere except on him and his bubble.
 - [ ] Clicking him makes him jump and say hi; dragging him says "Put me down!" and he falls back down.
-- [ ] Tray icon shows his face; right-click → Show Nadhem / Quit work.
+- [ ] Tray icon shows his face; right-click opens the menu (Talk, Joke, Feed, Coffee game, Focus, Hold a sign, Invite a buddy...).
+- [ ] Answering YES / NO in his bubble works.
+- [ ] Feeding works by clicking a snack and by dragging it onto him.
+- [ ] Clicking the house while he naps inside makes him come out.
+- [ ] Notice my apps: switching to Chrome, Spotify, VS Code etc. makes him comment now and then.
+- [ ] An achievement pop-up appears (e.g. finish a focus session, or "Coffee catcher").
