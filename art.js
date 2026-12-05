@@ -432,7 +432,7 @@
     else if (L.earringOn !== false) { D(c, [33, y + 25, 34, y + 26, 33, y + 27], L.earring); D(c, [34, y + 25], '#77777f'); }
     // ---- beard: short trimmed stubble, darker moustache ----
     const B = L.beard, BH = L.beardHi;
-    if (L.beardStyle !== 'none') {
+    if (L.beardStyle !== 'none' && L.beardStyle !== 'stache') {
     for (let yy = 19; yy <= 26; yy++) { D(c, [16, y + yy], yy % 2 ? B : BH); D(c, [17, y + yy], yy > 21 ? (yy % 2 ? BH : B) : L.skinShade); D(c, [31, y + yy], yy > 21 ? (yy % 2 ? B : BH) : L.skinShade); D(c, [32, y + yy], yy % 2 ? BH : B); }
     // stubble on the lower cheeks (dithered so skin shows through)
     for (let xx = 18; xx <= 30; xx++) { if (xx > 21 && xx < 27) continue; D(c, [xx, y + 26], (xx % 2) ? B : L.skinShade); if (xx === 18 || xx === 30) D(c, [xx, y + 25], BH); }
@@ -443,6 +443,9 @@
     // moustache: darker, full, curving down at the ends
     R(c, 21, y + 27, 7, 1, L.stache); D(c, [20, y + 28, 28, y + 28], L.stache);
     } else { R(c, 17, y + 27, 15, 2, L.skin); R(c, 18, y + 29, 13, 1, L.skin); R(c, 20, y + 30, 9, 1, L.skin); R(c, 18, y + 29, 13, 1, L.skinShade); D(c, [21, y + 30], L.skinShade); }
+    if (L.beardStyle === 'stache') { // thick moustache only
+      R(c, 20, y + 27, 9, 1, L.stache); R(c, 21, y + 26, 7, 1, L.stache); D(c, [19, y + 28, 29, y + 28], L.stache); D(c, [22, y + 26, 26, y + 26], L.beardHi);
+    }
     // mouth
     if (pose.talk) {
       R(c, 22, y + 28, 5, 2, L.mouth); R(c, 22, y + 28, 5, 1, L.teeth);
@@ -476,6 +479,26 @@
       R(c, 17, y + 14, 15, 1, Hc); D(c, [17, y + 15, 31, y + 15], Hc);
       D(c, [12, y + 6, 36, y + 6, 11, y + 10, 37, y + 10, 11, y + 16, 37, y + 16], Hc);
       D(c, [16, y + 6, 21, y + 5, 27, y + 6, 31, y + 7, 14, y + 10, 19, y + 9, 24, y + 8, 29, y + 10, 34, y + 11, 13, y + 15, 35, y + 17, 15, y + 19, 33, y + 20], HH);
+    } else if (!o.hood && L.hairStyle === 'bald') {
+      // bald on top, short hair around the sides and back
+      R(c, 18, y + 10, 13, 3, L.skin); R(c, 17, y + 12, 15, 2, L.skin); R(c, 20, y + 9, 9, 1, L.skin); D(c, [21, y + 10, 22, y + 10, 23, y + 11], L.skinLight);
+      R(c, 16, y + 13, 2, 8, Hc); R(c, 31, y + 13, 2, 8, Hc); D(c, [17, y + 12, 31, y + 12], Hc);
+      D(c, [16, y + 15, 32, y + 17], L.hairHi);
+    } else if (!o.hood && L.hairStyle === 'swept') {
+      // short hair swept back, slightly receding (older man)
+      R(c, 19, y + 8, 11, 1, Hc); R(c, 17, y + 9, 15, 3, Hc); R(c, 16, y + 11, 17, 2, Hc); R(c, 16, y + 13, 2, 6, Hc); R(c, 31, y + 13, 2, 6, Hc);
+      R(c, 20, y + 12, 9, 1, Hc);
+      D(c, [19, y + 9, 22, y + 10, 25, y + 9, 28, y + 10, 17, y + 12, 31, y + 12], L.hairHi);
+    } else if (!o.hood && L.hairStyle === 'bob') {
+      // short bob, chin length
+      R(c, 18, y + 8, 13, 1, Hc); R(c, 16, y + 9, 17, 4, Hc); R(c, 15, y + 13, 3, 14, Hc); R(c, 31, y + 13, 3, 14, Hc);
+      R(c, 18, y + 13, 7, 1, Hc); R(c, 18, y + 14, 3, 1, Hc);
+      D(c, [19, y + 10, 23, y + 9, 27, y + 10, 16, y + 18, 32, y + 20], L.hairHi);
+    } else if (!o.hood && L.hairStyle === 'curly') {
+      // dark curly hair, a bit of volume
+      R(c, 18, y + 7, 13, 1, Hc); R(c, 16, y + 8, 17, 5, Hc); R(c, 15, y + 10, 19, 3, Hc); R(c, 16, y + 13, 2, 5, Hc); R(c, 31, y + 13, 2, 5, Hc);
+      D(c, [17, y + 13, 21, y + 13, 24, y + 14, 28, y + 13, 15, y + 9, 33, y + 9], Hc);
+      D(c, [17, y + 9, 20, y + 8, 23, y + 10, 26, y + 8, 29, y + 10, 31, y + 9, 18, y + 11, 22, y + 12, 27, y + 11, 30, y + 12], L.hairHi);
     } else if (!o.hood && L.hairStyle === 'short') {
       // short cropped hair, rounded hairline
       R(c, 18, y + 9, 13, 1, Hc); R(c, 17, y + 10, 15, 4, Hc); R(c, 16, y + 11, 1, 7, Hc); R(c, 32, y + 11, 1, 7, Hc);

@@ -46,6 +46,8 @@ click **More info**, then **Run anyway**.
 | `snow.js` | Snow scene: falling snow, piles on the taskbar and window tops, snowballs, snowmen + dress-up, snowplow, snowball fight |
 | `snow-art.js` | Snow pixel art: flakes, snowballs, snowman outfits, plow |
 | `amal-art.js` | Amal: her look, 13 outfits, and her rides (scooter, convertible, helicopter, private jet) |
+| `offices.js` | Party office at the right end of the floor: one at a time, switches every hour (tray > Party office) |
+| `workers.js` | Workers' Party office in Tunis with Hamma Hammami, Radhia Nasraoui, Nabil Barakati and Chokri Belaïd |
 | `panthers.js` | Black Panther Party office with Huey P. Newton, Bobby Seale, Kathleen Cleaver, Fred Hampton, Elaine Brown and Assata Shakur |
 | `sign.html` | Small window to type a to-do for his sign |
 | `browser-stub.js` | Lets `index.html` run in a normal browser for previews |
