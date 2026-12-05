@@ -7,6 +7,7 @@
 <style>
   html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; user-select: none; }
   body { font-family: Consolas, Menlo, 'Courier New', monospace; }
+  #view { position: absolute; left: 0; top: 0; z-index: 0; image-rendering: pixelated; pointer-events: none; transition: opacity .25s; }
   #char, #house, .buddy { position: absolute; left: 0; top: 0; will-change: transform; image-rendering: pixelated; }
   #house { z-index: 1; cursor: pointer; }
   #char { z-index: 3; }
@@ -144,5 +145,7 @@
   <script src="snow.js"></script>
 <script src="work-core.js"></script>
 <script src="work.js"></script>
+<script src="view-art.js"></script>
+<script src="view.js"></script>
 </body>
 </html>

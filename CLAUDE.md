@@ -33,6 +33,7 @@ taskbar. Built in stages from the guide "Build your own Kimbo, Windows PC versio
 | `panel.html`, `panel.js` | Control panel window (click Nadhem or the tray): Today, Tasks, Focus, Habits, Show, Do tabs |
 | `work-core.js` | Shared by panel + overlay: dates, task sorting, default habits, reminder timing, Paris prayer times |
 | `work.js` | Overlay side of the panel: focus timer on his sign, task/reminder/prayer alerts, habit nudges, celebrations, morning plan + evening recap |
+| `view-art.js`, `view.js` | Changing view behind everything: Paris, Tunis medina, Sidi Bou Said, Hammamet, Douz, mountains; real sun times, season, Paris weather; modes auto/travel/pick/off; fades near the mouse |
 | `browser-stub.js` | Fake `window.kimbo` so `index.html` runs in a browser for tests |
 
 ## Testing
@@ -42,5 +43,5 @@ taskbar. Built in stages from the guide "Build your own Kimbo, Windows PC versio
 - Windows-only, untested here: tray, PowerShell watchers, snow on real window tops at 125/150% scaling.
 
 ## Status
-- Done: Parts 1 to 4 (overlay, brain, buddies, snow), Amal, both party offices (side by side), control panel with tasks, focus, habits, reminders.
-- Next: changing views (backdrops by time/season, travel, manual pick), more visitors (waiting for photos), Part 5 rain + beach scenes, Part 6 performance self-test, Part 7 panel, packaging, updates.
+- Done: Parts 1 to 4 (overlay, brain, buddies, snow), Amal, both party offices (side by side), control panel with tasks, focus, habits, reminders, changing views.
+- Next: more visitors (waiting for photos), Part 5 rain + beach scenes, Part 6 performance self-test, Part 7 panel, packaging, updates.

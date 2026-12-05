@@ -22,6 +22,7 @@ const DEFAULTS = {
   // control panel: what runs on its own
   roam: true, officeChat: true, autoSalute: true, reminders: true, habitReminders: true, brief: true, dnd: false,
   prayer: false, prayerMethod: 'uoif',
+  view: 'auto', viewPlace: 'paris', viewEvery: 3, viewHeight: 'medium', viewFade: true, viewOpacity: 100, viewTime: 'auto',
   snowIntensity: 'medium', snowWindows: true, snowBalls: true, snowPlow: true,
 };
 const settingsFile = path.join(app.getPath('userData'), 'settings.json');
@@ -160,6 +161,7 @@ function buildTray() {
     { label: 'Invite a buddy', submenu: ['surprise', 'zitouna', 'amal', 'cousin', 'delivery', 'dog', 'pigeon', 'robot'].map((id) => ({ label: id[0].toUpperCase() + id.slice(1), click: act('buddy', id) })) },
     { label: 'Weather in Paris', click: act('weather') },
     { label: 'Raise a fist with the comrades', click: act('salute') },
+    { label: 'View', submenu: [['auto', 'Paris (time + season)'], ['travel', 'Travel'], ['off', 'Off']].map(([v, l]) => ({ label: l, type: 'radio', checked: (settings.view || 'auto') === v, click: () => setSetting('view', v, true) })) },
     { label: 'Scene', submenu: [['auto', 'Auto (weather + season)'], ['snow', 'Snow'], ['off', 'Off']].map(([v, l]) => ({ label: l, type: 'radio', checked: (settings.scene || 'auto') === v, click: () => setSetting('scene', v, true) })) },
     { label: 'Snow', submenu: [
       ...[['light', 'Light'], ['medium', 'Medium'], ['blizzard', 'Blizzard']].map(([v, l]) => ({ label: l, type: 'radio', checked: settings.snowIntensity === v, click: () => setSetting('snowIntensity', v, true) })),

@@ -23,7 +23,7 @@
   function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 1600); }
 
   // ---------- tabs ----------
-  const TABS = [['today', '☀', 'Today'], ['tasks', '✔', 'Tasks'], ['focus', '⏱', 'Focus'], ['habits', '💧', 'Habits'], ['show', '👁', 'Show'], ['do', '🎮', 'Do']];
+  const TABS = [['today', '☀', 'Today'], ['tasks', '✔', 'Tasks'], ['focus', '⏱', 'Focus'], ['habits', '💧', 'Habits'], ['view', '🏙', 'View'], ['show', '👁', 'Show'], ['do', '🎮', 'Do']];
   function renderTabs() {
     $('tabs').innerHTML = TABS.map(([id, ic, l]) => `<button data-tab="${id}" class="${P.tab === id ? 'on' : ''}"><i>${ic}</i>${l}</button>`).join('');
   }
@@ -38,6 +38,7 @@
     $('main').scrollTop = scroll;
     if (keep && $(keep)) { const el = $(keep); el.focus(); if (pos != null && el.setSelectionRange) try { el.setSelectionRange(pos, pos); } catch {} }
     tick();
+    if (P.tab === 'view') drawThumbs();
   }
 
   // ---------- shared bits ----------
@@ -335,7 +336,28 @@
     </div>`;
   }
 
-  const VIEWS = { today: viewToday, tasks: viewTasks, focus: viewFocus, habits: viewHabits, show: viewShow, do: viewDo };
+  // ---------- VIEW: the changing backdrop ----------
+  function viewView() {
+    const s = P.settings, V = window.ViewArt, m = s.view || 'auto';
+    return `<h2>WHAT'S BEHIND HIM</h2><div class="card">${seg('view', [['auto', 'Paris, live'], ['travel', 'Travel'], ['pick', 'I pick'], ['off', 'Off']], m)}
+      <div class="muted" style="margin-top:6px">${{ auto: 'Paris rooftops. Follows the real sunrise and sunset, the season and the Paris weather.', travel: 'A new place every few hours. Nadhem tells you where you landed.', pick: 'Stays on the place you choose below.', off: 'No backdrop.' }[m]}</div>
+      ${m === 'travel' ? `<div class="row" style="margin-top:8px"><span>Change every</span>${seg('viewEvery', [[1, '1h'], [3, '3h'], [6, '6h'], [24, 'day']], s.viewEvery || 3)}</div>` : ''}</div>
+    <h2>PLACES <span class="muted">click to pick</span></h2><div class="places">${V.ORDER.map((id) => `<button class="place ${m === 'pick' && s.viewPlace === id ? 'on' : ''}" data-act="place" data-v="${id}"><canvas data-place="${id}" width="200" height="52"></canvas><span>${esc(V.PLACES[id].name)}<br><small class="muted">${esc(V.PLACES[id].sub)}</small></span></button>`).join('')}</div>
+    <h2>LOOK</h2><div class="card">
+      <div class="tg" style="cursor:default"><span class="grow">Time of day</span>${seg('viewTime', [['auto', 'Real'], ['dawn', 'Dawn'], ['day', 'Day'], ['dusk', 'Sunset'], ['night', 'Night']], s.viewTime || 'auto')}</div>
+      <div class="tg" style="cursor:default"><span class="grow">Height</span>${seg('viewHeight', [['low', 'Low'], ['medium', 'Medium'], ['tall', 'Tall']], s.viewHeight || 'medium')}</div>
+      <div class="tg" style="cursor:default"><span class="grow">Strength</span>${seg('viewOpacity', [[100, '100%'], [75, '75%'], [50, '50%'], [30, '30%']], +(s.viewOpacity || 100))}</div>
+      ${toggle('viewFade', 'Fade when my mouse is near', 'So it never hides what you are working on', on('viewFade'))}
+    </div>`;
+  }
+  function drawThumbs() {
+    const V = window.ViewArt; if (!V) return;
+    document.querySelectorAll('canvas[data-place]').forEach((c) => {
+      const L = V.light(new Date(), P.settings.viewTime, 'clear'); V.render(c.getContext('2d'), c.dataset.place, L);
+    });
+  }
+
+  const VIEWS = { view: viewView, today: viewToday, tasks: viewTasks, focus: viewFocus, habits: viewHabits, show: viewShow, do: viewDo };
 
   // ---------- events ----------
   function habitPlus(id, d) {
@@ -383,10 +405,11 @@
     toggle: (el) => {
       const k = el.dataset.key;
       if (k.startsWith('focus.')) { const c = focusCfg(); c[k.slice(6)] = !c[k.slice(6)]; return patch('focus', c); }
-      const def = !['dnd', 'startAtLogin', 'prayer'].includes(k);
+      const def = !['dnd', 'startAtLogin', 'prayer'].includes(k);   // others default to on
       setS(k, !(P.settings[k] == null ? def : P.settings[k]));
     },
-    seg: (el) => setS(el.dataset.key, el.dataset.v),
+    seg: (el) => setS(el.dataset.key, /^\d+$/.test(el.dataset.v) ? +el.dataset.v : el.dataset.v),
+    place: (el) => { P.settings.view = 'pick'; K.send('panel-setting', 'view', 'pick'); setS('viewPlace', el.dataset.v); },
     run: (el) => { act(el.dataset.v); if (el.dataset.v !== 'sign') K.send('panel-hide'); },
     invite: () => { act('buddy', $('buddy').value); K.send('panel-hide'); },
   };
