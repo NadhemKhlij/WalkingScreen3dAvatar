@@ -295,6 +295,14 @@
     return `<div class="seg">${opts.map(([v, l]) => `<button class="${cur === v ? 'on' : ''}" data-act="seg" data-key="${key}" data-v="${v}">${l}</button>`).join('')}</div>`;
   }
   const on = (k, def = true) => (P.settings[k] == null ? def : !!P.settings[k]);
+  // settings.office is one of both | auto | bpp | pt | off; the panel shows it as one switch per office
+  const officeHas = (id) => { const o = P.settings.office || 'both'; return o === 'both' || o === 'auto' || o === id; };
+  function officeToggle(what) {
+    const o = P.settings.office || 'both';
+    if (what === 'turns') return setS('office', o === 'auto' ? 'both' : 'auto');
+    const bpp = what === 'bpp' ? !officeHas('bpp') : officeHas('bpp'), pt = what === 'pt' ? !officeHas('pt') : officeHas('pt');
+    setS('office', bpp && pt ? (o === 'auto' ? 'auto' : 'both') : bpp ? 'bpp' : pt ? 'pt' : 'off');
+  }
   function viewShow() {
     const s = P.settings;
     return `<h2>ON SCREEN</h2><div class="card">
@@ -302,7 +310,10 @@
       ${toggle('showHouse', 'His house', 'Where he naps', on('showHouse'))}
       ${toggle('buddies', 'Visitors', 'Amal, Zitouna and friends drop by every 10 to 20 min', on('buddies'))}
     </div>
-    <h2>PARTY OFFICES</h2><div class="card">${seg('office', [['both', 'Both'], ['auto', 'Hourly'], ['bpp', 'Panthers'], ['pt', "Workers'"], ['off', 'None']], s.office || 'both')}
+    <h2>PARTY OFFICES</h2><div class="card">
+      ${toggle('office:bpp', 'Black Panther Party office', 'Huey, Bobby, Kathleen, Fred, Elaine, Assata', officeHas('bpp'))}
+      ${toggle('office:pt', 'Parti des Travailleurs office', 'Hamma, Radhia, Nabil, Chokri', officeHas('pt'))}
+      ${(s.office || 'both') === 'both' || s.office === 'auto' ? toggle('office:turns', 'Take turns, one per hour', 'Off: both stand side by side', s.office === 'auto') : ''}
       ${toggle('officeChat', 'Comrades speak up', 'A slogan every few minutes', on('officeChat'))}
       ${toggle('autoSalute', 'Nadhem salutes on his own', 'Walks over and raises a fist now and then', on('autoSalute'))}</div>
     <h2>WEATHER SCENE</h2><div class="card">${seg('scene', [['auto', 'Auto (weather + season)'], ['snow', 'Snow'], ['off', 'Off']], s.scene || 'auto')}
@@ -404,6 +415,7 @@
     'rem-del': (el) => patch('reminders', D('reminders', []).filter((r) => r.id !== el.dataset.id)),
     toggle: (el) => {
       const k = el.dataset.key;
+      if (k.startsWith('office:')) return officeToggle(k.slice(7));
       if (k.startsWith('focus.')) { const c = focusCfg(); c[k.slice(6)] = !c[k.slice(6)]; return patch('focus', c); }
       const def = !['dnd', 'startAtLogin', 'prayer'].includes(k);   // others default to on
       setS(k, !(P.settings[k] == null ? def : P.settings[k]));

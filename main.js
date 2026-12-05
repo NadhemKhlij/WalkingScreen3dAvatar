@@ -177,7 +177,11 @@ function buildTray() {
     { type: 'separator' },
     { label: `Show ${NAME}`, type: 'checkbox', checked: !!settings.showChar, click: (item) => setSetting('showChar', item.checked, true) },
     { label: 'Notice my apps', type: 'checkbox', checked: !!settings.noticeApps, click: (item) => { setSetting('noticeApps', item.checked, true); appWatcher(); } },
-    { label: 'Party office', submenu: [['both', 'Both, side by side'], ['auto', 'Switch every hour'], ['bpp', 'Black Panther Party'], ['pt', "Workers' Party (Tunis)"], ['off', 'None']].map(([v, l]) => ({ label: l, type: 'radio', checked: (settings.office || 'both') === v, click: () => setSetting('office', v, true) })) },
+    { label: 'Party offices', submenu: [
+      { label: 'Black Panther Party office', type: 'checkbox', checked: officeHas('bpp'), click: () => officeToggle('bpp') },
+      { label: 'Parti des Travailleurs office', type: 'checkbox', checked: officeHas('pt'), click: () => officeToggle('pt') },
+      { label: 'Take turns, one per hour', type: 'checkbox', checked: settings.office === 'auto', enabled: officeHas('bpp') && officeHas('pt'), click: () => officeToggle('turns') },
+    ] },
     { label: 'Sounds', type: 'checkbox', checked: !!settings.sounds, click: (item) => setSetting('sounds', item.checked, true) },
     { label: 'Start at login', type: 'checkbox', checked: !!settings.startAtLogin, click: (item) => setSetting('startAtLogin', item.checked, true) },
     { type: 'separator' },
@@ -185,6 +189,15 @@ function buildTray() {
   ]);
   tray.on('right-click', () => tray.popUpContextMenu(menu()));
   if (process.platform !== 'win32') tray.setContextMenu(menu());
+}
+
+// settings.office: both | auto (take turns) | bpp | pt | off, shown as one checkbox per office
+const officeHas = (id) => { const o = settings.office || 'both'; return o === 'both' || o === 'auto' || o === id; };
+function officeToggle(what) {
+  const o = settings.office || 'both';
+  if (what === 'turns') return setSetting('office', o === 'auto' ? 'both' : 'auto', true);
+  const bpp = what === 'bpp' ? !officeHas('bpp') : officeHas('bpp'), pt = what === 'pt' ? !officeHas('pt') : officeHas('pt');
+  setSetting('office', bpp && pt ? (o === 'auto' ? 'auto' : 'both') : bpp ? 'bpp' : pt ? 'pt' : 'off', true);
 }
 
 function setSetting(key, value, notifyPage) {
