@@ -1,0 +1,36 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src https://api.open-meteo.com">
+<title>Nadhem</title>
+<style>
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; user-select: none; }
+  body { font-family: Consolas, Menlo, 'Courier New', monospace; }
+  #char { position: absolute; left: 0; top: 0; will-change: transform; }
+  #kimbo-canvas { display: block; image-rendering: pixelated; cursor: grab; }
+  #kimbo-canvas:active { cursor: grabbing; }
+
+  /* pixel speech bubble: cream, thick black border, hard shadow, bold mono text, tail pointing at him */
+  #bubble {
+    position: absolute; left: 0; top: 0; max-width: 260px; padding: 8px 11px;
+    background: #fff7e6; color: #1b1b1b; border: 3px solid #111; box-shadow: 4px 4px 0 #111;
+    font: bold 14px/1.35 Consolas, Menlo, 'Courier New', monospace; white-space: pre-wrap;
+    opacity: 0; pointer-events: none; transition: opacity .12s; --tail: 50%;
+  }
+  #bubble.show { opacity: 1; pointer-events: auto; }
+  #bubble::after, #bubble::before { content: ''; position: absolute; top: 100%; width: 0; height: 0; border-style: solid; }
+  #bubble::before { left: calc(var(--tail) - 9px); border-width: 11px 9px 0 9px; border-color: #111 transparent transparent transparent; }
+  #bubble::after  { left: calc(var(--tail) - 5px); border-width: 6px 5px 0 5px; border-color: #fff7e6 transparent transparent transparent; }
+</style>
+</head>
+<body>
+  <div id="char"><canvas id="kimbo-canvas"></canvas></div>
+  <div id="bubble"><div class="text" dir="auto"></div></div>
+
+  <script src="browser-stub.js"></script>
+  <script src="art.js"></script>
+  <script src="lines.js"></script>
+  <script src="kimbo.js"></script>
+</body>
+</html>

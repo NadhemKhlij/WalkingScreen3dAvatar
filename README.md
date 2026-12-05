@@ -1,0 +1,52 @@
+# Nadhem: a desktop buddy
+
+An 8-bit pixel Nadhem who lives at the bottom of your Windows screen, walks around while you work,
+talks in speech bubbles and reacts to what's going on. Electron with plain HTML/CSS/JS, no build step.
+
+## Run it on Windows
+
+1. Install **Node.js LTS** from https://nodejs.org.
+2. Get the code (in PowerShell):
+   ```
+   git clone https://github.com/NadhemKhlij/WalkingScreen3dAvatar.git
+   cd WalkingScreen3dAvatar
+   git checkout claude/friendly-davinci-l6chj7
+   npm install
+   npm start
+   ```
+3. He appears just above the taskbar. The tray icon (his face) is in the notification area. You may have to click
+   the `^` arrow to see it. Right-click it for **Show Nadhem** / **Quit**.
+
+To get later stages: `git pull`, then `npm start` again.
+
+## Make a real Windows app
+
+```
+npm run pack:win        # Intel/AMD PC  -> dist\Nadhem-win32-x64\Nadhem.exe
+npm run pack:win-arm    # ARM laptop    -> dist\Nadhem-win32-arm64\Nadhem.exe
+```
+
+The app isn't signed, so on first run Windows SmartScreen says *"Windows protected your PC"*:
+click **More info**, then **Run anyway**.
+
+## Files
+
+| File | What it is |
+|---|---|
+| `boot.js` | Loader: runs the newest installed update, and falls back to the built-in copy if an update fails to start |
+| `main.js` | Main process: overlay window, tray, settings (`settings.json` in userData), cursor polling |
+| `preload.js` | Bridge with allow-listed IPC channels |
+| `index.html` | The overlay page |
+| `art.js` | All character art, drawn in code (outfits, poses, icons) |
+| `lines.js` | Everything he says. Edit this to change his lines |
+| `kimbo.js` | His brain: state machine, talking, dragging, scheduler |
+| `browser-stub.js` | Lets `index.html` run in a normal browser for previews |
+| `tools/sheet.html` | Sprite sheet of every outfit × pose |
+| `tools/make-icons.js` | Regenerates `assets/` icons from `art.js` (`npm run icons`) |
+
+## Testing checklist (on the PC)
+
+- [ ] He appears just above the taskbar, with no taskbar button, at 100% and 150% display scaling.
+- [ ] Clicks pass through everywhere except on him and his bubble.
+- [ ] Clicking him makes him jump and say hi; dragging him says "Put me down!" and he falls back down.
+- [ ] Tray icon shows his face; right-click → Show Nadhem / Quit work.

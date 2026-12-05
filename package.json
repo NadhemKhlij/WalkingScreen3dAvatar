@@ -1,0 +1,18 @@
+{
+  "name": "nadhem",
+  "productName": "Nadhem",
+  "version": "0.1.0",
+  "description": "An 8-bit pixel Nadhem who lives at the bottom of the screen.",
+  "main": "boot.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "icons": "node tools/make-icons.js",
+    "pack:win": "electron-packager . Nadhem --platform=win32 --arch=x64 --icon=assets/icon.ico --out=dist --overwrite --prune=true --ignore=^/dist --ignore=^/tools --ignore=sprite-sheet.png",
+    "pack:win-arm": "electron-packager . Nadhem --platform=win32 --arch=arm64 --icon=assets/icon.ico --out=dist --overwrite --prune=true --ignore=^/dist --ignore=^/tools --ignore=sprite-sheet.png"
+  },
+  "devDependencies": {
+    "@electron/packager": "^18.3.6",
+    "electron": "^39.2.0"
+  }
+}
