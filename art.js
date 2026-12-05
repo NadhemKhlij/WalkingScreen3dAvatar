@@ -9,9 +9,9 @@
   const LOOK = {
     skin: '#dca684', skinShade: '#bf8865', skinLight: '#ebbd9d', skinDark: '#9c6a4c',
     hair: '#1f1714', hairHi: '#3b2c25', hairDeep: '#140e0c',
-    beard: '#4a3428', beardHi: '#5e4535', beardGrey: '#9a9088',
+    beard: '#4f3a2d', beardHi: '#6a5040', beardGrey: '#9a9088', stache: '#2c1f18', teeth: '#f7f3ec', earring: '#26262b',
     brow: '#1c130f',
-    eyeWhite: '#efe6dc', iris: '#5a4a2e',
+    eyeWhite: '#efe6dc', iris: '#7c8a55',
     glasses: '#141826', glassesHi: '#36405e', lens: '#d7b292',
     lip: '#b4635a', mouth: '#4a1f1c',
     chain: '#d9dce2', chainShade: '#9aa0aa',
@@ -78,6 +78,38 @@
       },
       armDetail(c, a) { for (let x = a.x + 1; x < a.x + a.w; x += 3) R(c, x, a.y, 1, a.h, '#5b5f6b'); },
       legDetail(c, l) { for (let x = l.x + 1; x < l.x + l.w; x += 3) R(c, x, l.y, 1, l.h, '#5b5f6b'); },
+    },
+    knitpolo: {
+      label: 'Knit polo', top: '#8a7c68', topShade: '#6f6352', sleeve: '#8a7c68', sleeveShade: '#6f6352', short: true,
+      pants: '#4b3e34', pantsShade: '#3a2f27', shoes: '#141416', shoesShade: '#2c2c30',
+      detail(c, g) {
+        const y = g.ty;
+        // open polo collar
+        R(c, 19, y - 1, 4, 2, '#9b8d78'); R(c, 26, y - 1, 4, 2, '#9b8d78');
+        R(c, 22, y, 5, 2, LOOK.skin); R(c, 23, y + 2, 3, 1, LOOK.skin); D(c, [24, y + 3], LOOK.skinShade);
+        // cable-knit texture
+        for (let yy = y + 3; yy < y + 11; yy += 2) for (let x = 16 + ((yy / 2) % 2); x < 32; x += 3) D(c, [x, yy], '#7a6d5a');
+        R(c, 15, y + 11, 18, 1, '#6f6352'); // ribbed hem
+      },
+      legDetail(c, l) { R(c, l.x + 2, l.y, 1, l.h, '#3a2f27'); }, // pleats
+    },
+    retro: {
+      label: 'Retro track jacket', top: '#e6e0d2', topShade: '#c9c2b2', sleeve: '#e6e0d2', sleeveShade: '#c9c2b2',
+      pants: '#a9bfd6', pantsShade: '#8ea6c0', shoes: '#f2f0ea', shoesShade: '#c2beb4',
+      detail(c, g) {
+        const y = g.ty;
+        R(c, 15, y, 18, 2, '#27304f');                                  // navy yoke
+        R(c, 19, y - 1, 3, 3, '#27304f'); R(c, 27, y - 1, 3, 3, '#27304f'); // collar
+        R(c, 21, y, 7, 12, '#efe9dc'); D(c, [24, y + 3, 24, y + 6, 24, y + 9], '#c9c2b2'); // cream shirt, buttons
+        R(c, 20, y + 1, 1, 11, '#27304f'); R(c, 28, y + 1, 1, 11, '#27304f'); // zip edges
+        R(c, 29, y + 3, 3, 1, '#e8743b');                               // orange lettering
+        // big navy "88"
+        for (const nx of [29, 31]) { R(c, nx, y + 5, 2, 1, '#27304f'); R(c, nx, y + 7, 2, 1, '#27304f'); R(c, nx, y + 9, 2, 1, '#27304f'); D(c, [nx, y + 6, nx, y + 8], '#27304f'); }
+      },
+      armDetail(c, a) {
+        R(c, a.x, a.y, a.w, 2, '#27304f');
+        R(c, a.side < 0 ? a.x : a.x + a.w - 1, a.y + 2, 1, a.h - 2, '#e8743b');
+      },
     },
     hoodie: {
       label: 'Hoodie', top: '#80838c', topShade: '#666a73', sleeve: '#80838c', sleeveShade: '#666a73',
@@ -202,7 +234,10 @@
     if (d === 5 && h >= 12 && h < 14) return 'jebba'; // Friday lunch
     const workday = d >= 1 && d <= 5;
     if (workday && h >= 9 && h < 18) return 'suit';
-    return 'tracksuit';
+    // off-work: rotate through his everyday fits, one per day
+    const casual = ['tracksuit', 'retro', 'knitpolo', 'tracksuit', 'fleece'];
+    const dayN = Math.floor(date.getTime() / 86400000);
+    return casual[dayN % casual.length];
   }
 
   // ---------- pose geometry ----------
@@ -344,46 +379,52 @@
     R(c, 17, y + 18, 1, 9, L.skinShade); R(c, 31, y + 18, 1, 9, L.skinShade);
     // nose (shaded on one side, light tip)
     R(c, 23, y + 23, 1, 3, L.skinShade); D(c, [24, y + 25], L.skinLight); D(c, [23, y + 26, 25, y + 26], L.skinDark);
-    // eyes (relaxed lids)
+    // eyes: hazel-green, relaxed lids
     if (pose.blink) {
       R(c, 19, y + 23, 3, 1, L.skinDark); R(c, 26, y + 23, 3, 1, L.skinDark);
+    } else if (pose.smile) { // smiling eyes squint a little
+      R(c, 19, y + 23, 3, 1, L.eyeWhite); D(c, [20, y + 23], L.iris); R(c, 19, y + 22, 3, 1, L.skinShade); D(c, [19, y + 24, 21, y + 24], L.skinShade);
+      R(c, 26, y + 23, 3, 1, L.eyeWhite); D(c, [27, y + 23], L.iris); R(c, 26, y + 22, 3, 1, L.skinShade); D(c, [26, y + 24, 28, y + 24], L.skinShade);
     } else {
-      R(c, 19, y + 23, 3, 1, L.eyeWhite); D(c, [20, y + 23], L.iris); D(c, [21, y + 23], L.hairDeep);
-      R(c, 26, y + 23, 3, 1, L.eyeWhite); D(c, [27, y + 23], L.iris); D(c, [26, y + 23], L.hairDeep);
+      R(c, 19, y + 23, 3, 1, L.eyeWhite); D(c, [20, y + 23], L.iris);
+      R(c, 26, y + 23, 3, 1, L.eyeWhite); D(c, [27, y + 23], L.iris);
       R(c, 19, y + 22, 3, 1, L.skinShade); R(c, 26, y + 22, 3, 1, L.skinShade); // lids
     }
-    // thick eyebrows
-    R(c, 18, y + 19, 5, 1, L.brow); R(c, 19, y + 20, 3, 1, L.brow); D(c, [18, y + 20], L.brow);
-    R(c, 26, y + 19, 5, 1, L.brow); R(c, 27, y + 20, 3, 1, L.brow); D(c, [30, y + 20], L.brow);
-    // ---- beard: short, trimmed, joins the sideburns ----
-    const B = L.beard;
-    R(c, 16, y + 19, 2, 8, B); R(c, 31, y + 19, 2, 8, B);           // sideburns
-    D(c, [18, y + 26, 30, y + 26], B);                              // low cheek line
-    R(c, 17, y + 27, 15, 2, B);                                     // jaw
-    R(c, 18, y + 29, 13, 1, B); R(c, 20, y + 30, 9, 1, B); R(c, 22, y + 31, 5, 1, B);
-    R(c, 21, y + 27, 7, 1, B);                                      // moustache
-    D(c, [18, y + 28, 22, y + 29, 27, y + 29, 30, y + 27, 20, y + 30], L.beardHi);
-    D(c, [24, y + 31, 23, y + 30], L.beardGrey);                    // a touch of grey at the chin
+    // thick, slightly arched eyebrows
+    R(c, 18, y + 20, 5, 1, L.brow); R(c, 19, y + 19, 4, 1, L.brow);
+    R(c, 26, y + 20, 5, 1, L.brow); R(c, 26, y + 19, 4, 1, L.brow);
+    // small hoop earring (his left ear)
+    D(c, [33, y + 25, 34, y + 26, 33, y + 27], L.earring); D(c, [34, y + 25], '#77777f');
+    // ---- beard: short trimmed stubble, darker moustache ----
+    const B = L.beard, BH = L.beardHi;
+    for (let yy = 19; yy <= 26; yy++) { D(c, [16, y + yy], yy % 2 ? B : BH); D(c, [17, y + yy], yy > 21 ? (yy % 2 ? BH : B) : L.skinShade); D(c, [31, y + yy], yy > 21 ? (yy % 2 ? B : BH) : L.skinShade); D(c, [32, y + yy], yy % 2 ? BH : B); }
+    // stubble on the lower cheeks (dithered so skin shows through)
+    for (let xx = 18; xx <= 30; xx++) { if (xx > 21 && xx < 27) continue; D(c, [xx, y + 26], (xx % 2) ? B : L.skinShade); if (xx === 18 || xx === 30) D(c, [xx, y + 25], BH); }
+    R(c, 17, y + 27, 15, 2, B); R(c, 18, y + 29, 13, 1, B); R(c, 20, y + 30, 9, 1, B); R(c, 22, y + 31, 5, 1, B);
+    D(c, [18, y + 27, 20, y + 28, 29, y + 28, 30, y + 27, 19, y + 29, 28, y + 29, 21, y + 30, 27, y + 30], BH);
+    R(c, 23, y + 29, 3, 2, L.stache);                               // patch under the lip
+    D(c, [24, y + 31], L.beardGrey);
+    // moustache: darker, full, curving down at the ends
+    R(c, 21, y + 27, 7, 1, L.stache); D(c, [20, y + 28, 28, y + 28], L.stache);
     // mouth
     if (pose.talk) {
-      R(c, 22, y + 28, 5, 2, L.mouth); R(c, 22, y + 30, 5, 1, L.lip);
-    } else if (pose.smile) {
-      R(c, 22, y + 28, 5, 1, L.lip); D(c, [21, y + 27, 27, y + 27], L.lip); R(c, 23, y + 29, 3, 1, L.mouth);
+      R(c, 22, y + 28, 5, 2, L.mouth); R(c, 22, y + 28, 5, 1, L.teeth);
+    } else if (pose.smile) { // big grin with teeth
+      R(c, 21, y + 28, 7, 1, L.teeth); D(c, [21, y + 28, 27, y + 28], L.mouth); R(c, 22, y + 29, 5, 1, L.lip);
     } else {
-      R(c, 22, y + 28, 5, 1, L.lip); D(c, [23, y + 28, 25, y + 28], '#8e4740');
+      R(c, 22, y + 28, 5, 1, L.lip); D(c, [24, y + 28], '#8e4740');
     }
-    // ---- hair: curly volume on top, shorter sides, slight temple recession ----
-    const Hc = L.hair;
+    // ---- hair: neat and short, temples receding (M hairline), faded sides ----
+    const Hc = L.hair, side = '#3b302a';
     if (!o.hood) {
-      // neat, short curly top: smooth dome, tidy sides
-      R(c, 17, y + 9, 15, 5, Hc);
-      R(c, 16, y + 10, 17, 4, Hc);
-      R(c, 19, y + 8, 11, 1, Hc);
-      R(c, 20, y + 14, 9, 1, Hc);                                   // hairline, slightly higher at the temples
-      R(c, 16, y + 14, 1, 5, Hc); R(c, 32, y + 14, 1, 5, Hc);       // short sides
+      R(c, 19, y + 9, 11, 1, Hc);
+      R(c, 17, y + 10, 15, 1, Hc);
+      R(c, 16, y + 11, 17, 3, Hc);
+      R(c, 21, y + 14, 7, 1, Hc); D(c, [23, y + 15, 24, y + 15, 25, y + 15], Hc); // front tuft
       D(c, [17, y + 14, 31, y + 14], Hc);
-      // soft wave texture, kept inside the shape
-      D(c, [19, y + 9, 22, y + 9, 25, y + 9, 28, y + 9, 18, y + 11, 21, y + 11, 24, y + 11, 27, y + 11, 30, y + 11, 20, y + 13, 23, y + 13, 26, y + 13, 29, y + 13], L.hairHi);
+      R(c, 16, y + 14, 1, 6, side); R(c, 32, y + 14, 1, 6, side);   // faded sides
+      // light texture on top
+      D(c, [20, y + 10, 23, y + 10, 26, y + 10, 29, y + 10, 18, y + 12, 21, y + 11, 24, y + 12, 27, y + 11, 30, y + 12, 22, y + 13, 25, y + 13], L.hairHi);
     } else {
       // hood up
       R(c, 14, y + 8, 21, 7, o.hood); R(c, 14, y + 14, 3, 14, o.hood); R(c, 32, y + 14, 3, 14, o.hood);

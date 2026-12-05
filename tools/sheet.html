@@ -21,7 +21,7 @@ const poses = [
 ];
 function cv(scale, w=Art.W, h=Art.H){ const c=document.createElement('canvas'); c.width=w; c.height=h; c.style.width=w*scale+'px'; c.style.height=h*scale+'px'; return c; }
 const big = document.getElementById('big');
-for (const [o,p] of [['fleece',{name:'stand'}],['fleece',{name:'stand',glasses:true}],['tracksuit',{name:'stand',talk:true}],['suit',{name:'stand',smile:true,glasses:true}]]) {
+for (const [o,p] of [['knitpolo',{name:'stand',smile:true}],['retro',{name:'stand'}],['tracksuit',{name:'stand',glasses:true}],['suit',{name:'stand',smile:true,glasses:true}]]) {
   const c=cv(7); Art.drawPerson(c.getContext('2d'),null,o,p); big.appendChild(c);
 }
 const grid=document.getElementById('grid');
