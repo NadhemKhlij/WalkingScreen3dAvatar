@@ -1,0 +1,36 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Sprite sheet</title>
+<style>
+  body { background:#2b2d42; color:#f4f1ea; font: bold 13px Consolas, Menlo, monospace; margin:20px; }
+  .row { display:flex; gap:10px; align-items:flex-end; margin-bottom:8px; }
+  .lbl { width:120px; }
+  canvas { image-rendering: pixelated; background:#3a3d56; }
+  h2 { margin: 18px 0 8px; font-size: 15px; }
+</style></head>
+<body>
+<h2>Nadhem: close-up</h2>
+<div class="row" id="big"></div>
+<h2>Outfits x poses (2x, actual size on screen)</h2>
+<div id="grid"></div>
+<script src="../art.js"></script>
+<script>
+const poses = [
+  {name:'stand'},{name:'walk',frame:0},{name:'walk',frame:1},{name:'stand',blink:true},{name:'stand',talk:true},
+  {name:'stand',smile:true},{name:'wave',frame:0},{name:'wave',frame:1},{name:'armsUp'},{name:'coffee'},
+  {name:'phone'},{name:'laptop'},{name:'umbrella'},{name:'stand',sweat:true},
+];
+function cv(scale, w=Art.W, h=Art.H){ const c=document.createElement('canvas'); c.width=w; c.height=h; c.style.width=w*scale+'px'; c.style.height=h*scale+'px'; return c; }
+const big = document.getElementById('big');
+for (const [o,p] of [['fleece',{name:'stand'}],['tracksuit',{name:'stand',talk:true}],['suit',{name:'stand',smile:true}]]) {
+  const c=cv(7); Art.drawPerson(c.getContext('2d'),null,o,p); big.appendChild(c);
+}
+const grid=document.getElementById('grid');
+for (const key of Object.keys(Art.OUTFITS)) {
+  const row=document.createElement('div'); row.className='row';
+  const l=document.createElement('div'); l.className='lbl'; l.textContent=Art.OUTFITS[key].label; row.appendChild(l);
+  for (const p of poses){ const c=cv(2); Art.drawPerson(c.getContext('2d'),null,key,p); row.appendChild(c); }
+  const s=cv(2,Art.H,Art.W); Art.renderPerson(s.getContext('2d'),null,key,{name:'stand',blink:true},{lying:true,pillow:true,blanket:true}); row.appendChild(s);
+  grid.appendChild(row);
+}
+</script>
+</body></html>
