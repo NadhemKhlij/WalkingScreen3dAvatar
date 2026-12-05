@@ -17,7 +17,7 @@ taskbar. Built in stages from the guide "Build your own Kimbo, Windows PC versio
 ## Code map
 | File | Role |
 |---|---|
-| `main.js` | Main process: overlay window (transparent, click-through), tray menu, settings.json, cursor polling, PowerShell helpers (foreground app; window list for snow) |
+| `main.js` | Main process: overlay window (transparent, click-through), panel window, data.json (tasks, focus, habits, reminders; `data-patch` broadcasts to both windows), tray menu, settings.json, cursor polling, PowerShell helpers (foreground app; window list for snow) |
 | `preload.js` | Allow-listed IPC channels |
 | `kimbo.js` | Brain (`window.Nadhem = N`): state machine, bubbles, scheduler (`N.want`, `N.busy`, `N.addTicker`), hit testing (`N.hitTargets`, `N.captureAll`), scenes (`N.scenes`, `N.scene()`, `N.ground(x)`), weather, actions (`N.actions`) |
 | `art.js` | All character art in code (`Art.drawPerson(ctx, look, outfit, pose)`), outfits, hair styles (short/long/wavy/afro/bald/swept/bob/curly/buzz), glasses styles, poses incl. `fist`, house, creatures |
@@ -30,13 +30,17 @@ taskbar. Built in stages from the guide "Build your own Kimbo, Windows PC versio
 | `offices.js` | Party offices at the right end, side by side by default (`settings.office`: both, auto = one per hour, bpp, pt, off) |
 | `panthers.js` | Black Panther Party office + Huey P. Newton, Bobby Seale, Kathleen Cleaver, Fred Hampton, Elaine Brown, Assata Shakur |
 | `workers.js` | Workers' Party (حزب العمال) office in Tunis + Hamma Hammami, Radhia Nasraoui, Nabil Barakati, Chokri Belaïd |
+| `panel.html`, `panel.js` | Control panel window (click Nadhem or the tray): Today, Tasks, Focus, Habits, Show, Do tabs |
+| `work-core.js` | Shared by panel + overlay: dates, task sorting, default habits, reminder timing, Paris prayer times |
+| `work.js` | Overlay side of the panel: focus timer on his sign, task/reminder/prayer alerts, habit nudges, celebrations, morning plan + evening recap |
 | `browser-stub.js` | Fake `window.kimbo` so `index.html` runs in a browser for tests |
 
 ## Testing
 - Browser: Playwright against `index.html` (stub settings via `localStorage['stub-settings']`, fake windows via `kimbo.emit('windows', [[id,x,y,w,h], ...])`).
-- Electron smoke test: `KIMBO_SMOKE=out.png xvfb-run -a ./node_modules/.bin/electron . --no-sandbox` (prints a SMOKE line, quits).
+- Electron smoke test: `KIMBO_SMOKE=out.png xvfb-run -a ./node_modules/.bin/electron . --no-sandbox` (prints a SMOKE line, quits). Add `KIMBO_SMOKE_PANEL=panel.png` to capture the panel too.
+- Panel in a browser: open `panel.html` (stub data via `localStorage['stub-data']`).
 - Windows-only, untested here: tray, PowerShell watchers, snow on real window tops at 125/150% scaling.
 
 ## Status
-- Done: Parts 1 to 4 (overlay, brain, buddies, snow), Amal, both party offices.
-- Next: more visitors (waiting for photos), Part 5 rain + beach scenes, Part 6 performance self-test, Part 7 panel, packaging, updates.
+- Done: Parts 1 to 4 (overlay, brain, buddies, snow), Amal, both party offices (side by side), control panel with tasks, focus, habits, reminders.
+- Next: changing views (backdrops by time/season, travel, manual pick), more visitors (waiting for photos), Part 5 rain + beach scenes, Part 6 performance self-test, Part 7 panel, packaging, updates.

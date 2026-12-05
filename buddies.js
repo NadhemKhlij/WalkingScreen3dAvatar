@@ -297,7 +297,7 @@
   function scheduleNext() { setTimeout(tryVisit, (10 + Math.random() * 10) * 60000); }
   async function tryVisit() {
     scheduleNext();
-    if (S.settings.buddies === false || S.settings.showChar === false || S.locked || S.state === 'sleep' || S.insideHouse) return;
+    if (S.settings.buddies === false || S.settings.showChar === false || N.quiet() || S.focusEnd || S.locked || S.state === 'sleep' || S.insideHouse) return;
     visit();
   }
   N.on('start', scheduleNext);

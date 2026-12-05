@@ -154,7 +154,7 @@
   }
   function chat() {
     setTimeout(chat, (2.5 + Math.random() * 4) * 60000);
-    const o = cur(); if (!o || S.settings.chatty === 'quiet') return;
+    const o = cur(); if (!o || S.settings.chatty === 'quiet' || S.settings.officeChat === false || N.quiet()) return;
     const m = o.crew[Math.floor(Math.random() * o.crew.length)];
     const pool = (o.own[m.p.id] || []).concat(o.slogans);
     sayAs(m, pool[Math.floor(Math.random() * pool.length)]);
@@ -174,7 +174,7 @@
   N.actions.salute = salute;
   N.on('start', () => {
     setTimeout(idle, 4000); setTimeout(chat, 90000);
-    setInterval(() => { if (cur() && Math.random() < 0.5 && !N.me.shown && !N.busyWithSomething()) salute(); }, 9 * 60000);
+    setInterval(() => { if (cur() && S.settings.autoSalute !== false && !N.quiet() && Math.random() < 0.5 && !N.me.shown && !N.busyWithSomething()) salute(); }, 9 * 60000);
   });
   window.kimbo.on('geometry', () => { for (const o of Object.values(offices)) o.key = ''; N.wake(); });
   N.offices = { register, list: offices, shown: () => shown.slice(), salute, rect: (id) => offices[id] && shown.includes(id) ? rect(offices[id]) : null };

@@ -12,7 +12,7 @@
 
   const N = window.Nadhem = {};                   // shared API for the other modules
   const hooks = {};
-  N.on = (ev, fn) => (hooks[ev] = hooks[ev] || []).push(fn);
+  N.on = (ev, fn) => { (hooks[ev] = hooks[ev] || []).push(fn); if (ev === 'start' && N.started) setTimeout(fn, 0); };   // late listeners still get 'start'
   const emit = N.emit = (ev, ...a) => (hooks[ev] || []).map((fn) => { try { return fn(...a); } catch (e) { console.error(e); } });
 
   // ---------- state ----------
@@ -246,6 +246,8 @@
     wake();
   }
   N.setState = setState;
+  // quiet: do-not-disturb, or focusing with "quiet while focusing" on (work.js sets N.focusQuiet)
+  N.quiet = () => !!S.settings.dnd || !!(N.focusQuiet && N.focusQuiet());
   N.busyWithSomething = () => S.locked || S.dragging || S.state === 'sleep' || S.insideHouse || S.y > 0;
   N.unlock = () => { S.locked = false; S.override = null; if (!S.insideHouse) setState('idle', 1000); };
   const walkTo = (x) => { S.targetX = Math.max(floorMin(), Math.min(floorMax(), x)); setState('walk', 20000, S.locked); };
@@ -260,7 +262,7 @@
   function decide(now) {
     const r = Math.random(), m = mood();
     if (m === 'tired' && r < 0.12) return nap();
-    if (r < (m === 'hyped' ? 0.55 : 0.45)) return walkTo(floorMin() + Math.random() * (floorMax() - floorMin()));
+    if (r < (m === 'hyped' ? 0.55 : 0.45) && S.settings.roam !== false) return walkTo(floorMin() + Math.random() * (floorMax() - floorMin()));
     if (r < 0.62) {
       S.prop = ['coffee', 'phone', 'laptop'][Math.floor(Math.random() * 3)];
       setState('prop', 5000 + Math.random() * 6000);
@@ -282,7 +284,7 @@
   }
   function chatter(now) {
     if (!S.nextChat) { S.nextChat = now + chatGap(); return; }
-    if (now < S.nextChat || S.dragging || me.shown || S.locked || S.state === 'sleep' || S.insideHouse || S.focusEnd) return;
+    if (now < S.nextChat || S.dragging || me.shown || S.locked || S.state === 'sleep' || S.insideHouse || S.focusEnd || N.quiet()) return;
     S.nextChat = now + chatGap();
     const d = new Date(), h = d.getHours(), day = d.getDay(), r = Math.random();
     if (S.todo && r < 0.15) return say(pick('todo', L.todo.remind).replace('{task}', S.todo));
@@ -385,7 +387,7 @@
     await sleep(ms);
     if (S.sign === text && !S.focusEnd) { showSign(null); if (S.state === 'sign') setState('idle', 1500); }
   }
-  N.holdSign = holdSign;
+  N.holdSign = holdSign; N.showSign = showSign;
   function setTodo(text) {
     text = String(text || '').trim().slice(0, 60); if (!text) return;
     S.todo = text; save('todo', text);
@@ -718,6 +720,7 @@
       say(pick('todoDone', L.todo.done)); showSign(null); S.todo = null; save('todo', null);
       N.aura && N.aura.todoDone(); setState('dance', 3000); return;
     }
+    if (N.openPanel) { N.openPanel(); if (!S.locked && !S.focusEnd) { setState('wave', 1400); S.smileUntil = now + 2000; } return; }
     if (S.focusEnd) return say('Shh. Focus mode. ' + signText.textContent.slice(6) + ' left.');
     if (S.locked) return;
     S.seq++;
@@ -753,7 +756,7 @@
     }
     const cat = (APP_CATS.find(([, re]) => re.test(name)) || [''])[0];
     S.app = { name, cat, since: now, lastComment: S.app.lastComment, askedLocked: false };
-    if (!cat || S.focusEnd || S.locked || me.shown || now - S.app.lastComment < 120000 || Math.random() > 0.35) return;
+    if (!cat || S.focusEnd || N.quiet() || S.locked || me.shown || now - S.app.lastComment < 120000 || Math.random() > 0.35) return;
     S.app.lastComment = now;
     say(pick('app-' + cat, L.apps[cat]));
   });
@@ -773,7 +776,7 @@
       emit('weather', w, wasRain);
       updateScene();
       if (S.settings.weatherReactions === false) return;
-      if (announce || Math.random() < 0.4) {
+      if (announce || (Math.random() < 0.4 && !N.quiet())) {
         const k = w.rain ? 'rain' : w.temp >= 30 ? 'hot' : w.temp <= 8 ? 'cold' : 'nice';
         if (announce) say(`Paris: ${Math.round(w.temp)}°C. ` + pick('w-' + k, L.weather[k]));
         else if (!me.shown && !S.locked) say(pick('w-' + k, L.weather[k]));
@@ -825,6 +828,7 @@
     fetchWeather(false);
     K.send('loaded');
     schedule();
+    N.started = true;
     emit('start');
   });
 })();

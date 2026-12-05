@@ -19,6 +19,9 @@ const DEFAULTS = {
   followCursor: true, battery: true, aura: true, startAtLogin: false, weatherReactions: true,
   showHouse: true, houseRoof: 'terracotta', houseWall: 'cream', housePlant: true, houseLights: true, houseFlag: true,
   office: 'both',
+  // control panel: what runs on its own
+  roam: true, officeChat: true, autoSalute: true, reminders: true, habitReminders: true, brief: true, dnd: false,
+  prayer: false, prayerMethod: 'uoif',
   snowIntensity: 'medium', snowWindows: true, snowBalls: true, snowPlow: true,
 };
 const settingsFile = path.join(app.getPath('userData'), 'settings.json');
@@ -37,6 +40,27 @@ function applyLoginItem() {
   if (process.platform === 'linux') return;
   try { app.setLoginItemSettings({ openAtLogin: !!settings.startAtLogin }); } catch {}
 }
+
+// ---------- data (userData/data.json): tasks, focus, habits, reminders, daily log. Both windows share it. ----------
+const dataFile = path.join(app.getPath('userData'), 'data.json');
+let data = {};
+try { data = JSON.parse(fs.readFileSync(dataFile, 'utf8')) || {}; } catch {}
+let dataTimer = null;
+function saveData() {
+  clearTimeout(dataTimer);
+  dataTimer = setTimeout(() => {
+    try { fs.mkdirSync(path.dirname(dataFile), { recursive: true }); fs.writeFileSync(dataFile + '.tmp', JSON.stringify(data, null, 1)); fs.renameSync(dataFile + '.tmp', dataFile); } catch (e) { console.error(e); }
+  }, 250);
+}
+const DATA_KEYS = ['tasks', 'focus', 'focusRun', 'habits', 'habitLog', 'reminders', 'log', 'brief'];
+function patchData(key, value) {
+  if (!DATA_KEYS.includes(key)) return;
+  data[key] = value; saveData();
+  for (const w of [win, panelWin]) if (w && !w.isDestroyed()) w.webContents.send('data', key, value);
+}
+ipcMain.on('data-patch', (_e, key, value) => patchData(key, value));
+ipcMain.handle('get-data', () => data);
+process.on('exit', () => { if (dataTimer) { try { fs.writeFileSync(dataFile, JSON.stringify(data, null, 1)); } catch {} } });
 
 // ---------- overlay window ----------
 let win = null, tray = null;
@@ -119,10 +143,10 @@ function trayImage() {
 function buildTray() {
   tray = new Tray(trayImage());
   tray.setToolTip(NAME);
-  tray.on('click', () => win && win.webContents.send('tray-click'));
+  tray.on('click', () => togglePanel());
   const act = (name, arg) => () => win && win.webContents.send('action', { name, arg });
   const menu = () => Menu.buildFromTemplate([
-    { label: 'Open panel', click: () => win && win.webContents.send('tray-click') },
+    { label: 'Open panel', click: () => togglePanel(null, true) },
     { type: 'separator' },
     { label: 'Talk', click: act('talk') },
     { label: 'Joke', click: act('joke') },
@@ -130,7 +154,7 @@ function buildTray() {
     { label: `Feed ${NAME}`, click: act('feed') },
     { label: 'Coffee game', click: act('game') },
     { label: 'Sleep', click: act('sleep') },
-    { label: 'Focus 25m (start / stop)', click: act('focus') },
+    { label: 'Focus (start / stop)', click: act('focus') },
     { label: 'Hold a sign...', click: () => openSign() },
     { label: 'Clear sign', click: act('clearSign') },
     { label: 'Invite a buddy', submenu: ['surprise', 'zitouna', 'amal', 'cousin', 'delivery', 'dog', 'pigeon', 'robot'].map((id) => ({ label: id[0].toUpperCase() + id.slice(1), click: act('buddy', id) })) },
@@ -168,7 +192,45 @@ function setSetting(key, value, notifyPage) {
   if (key === 'startAtLogin') applyLoginItem();
   if (key === 'noticeApps') appWatcher();
   if (notifyPage && win) win.webContents.send('settings', settings);
+  if (panelWin && !panelWin.isDestroyed()) panelWin.webContents.send('settings', settings);
 }
+
+// ---------- control panel: its own small window above the taskbar (the overlay can't take keyboard focus) ----------
+let panelWin = null, panelHiddenAt = 0;
+const PANEL_W = 470, PANEL_H = 620;
+function placePanel(anchorX) {
+  const d = screen.getPrimaryDisplay(), wa = d.workArea;
+  const cx = anchorX == null ? wa.x + wa.width - PANEL_W / 2 - 16 : d.bounds.x + anchorX;
+  const x = Math.round(Math.max(wa.x + 8, Math.min(wa.x + wa.width - PANEL_W - 8, cx - PANEL_W / 2)));
+  panelWin.setBounds({ x, y: wa.y + wa.height - PANEL_H - 8, width: PANEL_W, height: PANEL_H });
+}
+function createPanel() {
+  panelWin = new BrowserWindow({
+    width: PANEL_W, height: PANEL_H, frame: false, transparent: true, backgroundColor: '#00000000', resizable: false,
+    alwaysOnTop: true, skipTaskbar: true, show: false, title: NAME + ' panel', maximizable: false, minimizable: false, fullscreenable: false,
+    webPreferences: { preload: path.join(ROOT, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false },
+  });
+  panelWin.setAlwaysOnTop(true, 'pop-up-menu');
+  panelWin.loadFile(path.join(ROOT, 'panel.html'));
+  panelWin.on('blur', () => { if (panelWin && panelWin.isVisible() && !process.env.KIMBO_SMOKE) { panelHiddenAt = Date.now(); panelWin.hide(); } });
+  panelWin.on('closed', () => { panelWin = null; });
+}
+function togglePanel(anchorX, forceOpen, tab) {
+  if (!panelWin) createPanel();
+  if (panelWin.isVisible() && !forceOpen) { panelWin.hide(); return; }
+  if (!forceOpen && Date.now() - panelHiddenAt < 300) return;   // the click that blurred it: leave it closed
+  placePanel(anchorX);
+  const show = () => { panelWin.show(); panelWin.focus(); panelWin.webContents.send('panel-open', tab || null); };
+  if (panelWin.webContents.isLoading()) panelWin.webContents.once('did-finish-load', show); else show();
+  if (win) win.webContents.send('panel-opened');
+}
+ipcMain.on('toggle-panel', (_e, anchorX, tab) => togglePanel(anchorX, false, tab));
+ipcMain.on('panel-hide', () => panelWin && panelWin.hide());
+ipcMain.on('panel-setting', (_e, key, value) => { setSetting(key, value, true); if (key === 'noticeApps') appWatcher(); });
+ipcMain.on('panel-action', (_e, name, arg) => {
+  if (name === 'sign') return openSign();
+  if (win) win.webContents.send('action', { name, arg });
+});
 
 // ---------- small text prompt window for the to-do sign ----------
 let signWin = null;
@@ -349,11 +411,16 @@ if (process.env.KIMBO_SMOKE) {
       fs.writeFileSync(process.env.KIMBO_SMOKE, img.toPNG());
       const info = await win.webContents.executeJavaScript('JSON.stringify({x: Nadhem.S.x, state: Nadhem.S.state, outfit: Nadhem.S.outfit, floor: Nadhem.S.geo.floorY, bubble: Nadhem.me.text.textContent, aura: Nadhem.aura.data.today, house: !!document.getElementById("house").style.transform})');
       console.log('SMOKE', info, 'clickable', clickable, 'poll', pollMode);
+      if (process.env.KIMBO_SMOKE_PANEL) {
+        togglePanel(null, true); await new Promise((r) => setTimeout(r, 1500));
+        fs.writeFileSync(process.env.KIMBO_SMOKE_PANEL, (await panelWin.webContents.capturePage()).toPNG());
+        console.log('PANEL', panelWin.getBounds(), await panelWin.webContents.executeJavaScript('document.querySelectorAll("nav button").length'));
+      }
     } catch (e) { console.error('SMOKE FAILED', e); }
     app.quit();
   }, 4000));
 }
 
-app.on('second-instance', () => win && win.webContents.send('tray-click'));
+app.on('second-instance', () => togglePanel(null, true));
 app.on('window-all-closed', () => app.quit());
-app.on('will-quit', () => { if (watcher) watcher.kill(); if (winWatcher) winWatcher.kill(); });
+app.on('will-quit', () => { if (panelWin && !panelWin.isDestroyed()) panelWin.destroy(); if (watcher) watcher.kill(); if (winWatcher) winWatcher.kill(); });

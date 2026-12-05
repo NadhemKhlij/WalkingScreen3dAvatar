@@ -47,6 +47,8 @@ click **More info**, then **Run anyway**.
 | `snow-art.js` | Snow pixel art: flakes, snowballs, snowman outfits, plow |
 | `amal-art.js` | Amal: her look, 13 outfits, and her rides (scooter, convertible, helicopter, private jet) |
 | `offices.js` | Party offices at the right end of the floor, side by side (tray > Party office to show one, or switch every hour) |
+| `panel.html`, `panel.js` | Control panel: click Nadhem or the tray icon. Tasks, focus timer, habits, reminders, prayer times, what shows, activities |
+| `work-core.js`, `work.js` | Shared task/habit/prayer logic, and Nadhem's reactions (focus sign, alerts, nudges, morning plan, evening recap) |
 | `workers.js` | Workers' Party office in Tunis with Hamma Hammami, Radhia Nasraoui, Nabil Barakati and Chokri Belaïd |
 | `panthers.js` | Black Panther Party office with Huey P. Newton, Bobby Seale, Kathleen Cleaver, Fred Hampton, Elaine Brown and Assata Shakur |
 | `sign.html` | Small window to type a to-do for his sign |
