@@ -6,7 +6,8 @@
   "main": "boot.js",
   "private": true,
   "scripts": {
-    "start": "electron .",
+    "start": "node tools/ensure-electron.js && electron .",
+    "postinstall": "node tools/ensure-electron.js",
     "icons": "node tools/make-icons.js",
     "pack:win": "electron-packager . Nadhem --platform=win32 --arch=x64 --icon=assets/icon.ico --out=dist --overwrite --prune=true --ignore=^/dist --ignore=^/tools --ignore=sprite-sheet.png",
     "pack:win-arm": "electron-packager . Nadhem --platform=win32 --arch=arm64 --icon=assets/icon.ico --out=dist --overwrite --prune=true --ignore=^/dist --ignore=^/tools --ignore=sprite-sheet.png"
